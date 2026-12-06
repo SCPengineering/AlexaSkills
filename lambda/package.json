@@ -1,0 +1,21 @@
+{
+  "name": "claude-alexa-skill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alexa-Skill, der Gespräche an Claude von Anthropic weiterleitet",
+  "main": "index.js",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=16"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "chat": "node scripts/chat.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
+    "undici": "^5.29.0"
+  }
+}
