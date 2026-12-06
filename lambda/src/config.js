@@ -56,6 +56,15 @@ function list(value) {
   return text ? text.split(',').map((item) => item.trim()).filter(Boolean) : [];
 }
 
+/** Strompreis in Euro je kWh. "0,32", "0.32 €" und "32" (Cent) gehen alle. */
+function price(value) {
+  const text = str(value, '');
+  if (!text) return null;
+  const parsed = Number(text.replace(/[^0-9,.]/g, '').replace(',', '.'));
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed > 5 ? parsed / 100 : parsed;
+}
+
 /**
  * Baut die Konfiguration aus Umgebungsvariablen. Alle Werte haben sinnvolle Standards,
  * nur ANTHROPIC_API_KEY ist Pflicht.
@@ -105,6 +114,28 @@ function buildConfig(env = process.env) {
     dynamoTable: str(env.DYNAMODB_PERSISTENCE_TABLE_NAME, ''),
     dynamoRegion: str(env.DYNAMODB_PERSISTENCE_REGION, str(env.AWS_REGION, 'eu-west-1')),
 
+    // Smart Home (optional): Tuya Cloud (Smart Life, Tuya Smart, viele Marken) und/oder Home Assistant.
+    tuyaAccessId: str(env.TUYA_ACCESS_ID, ''),
+    tuyaAccessSecret: str(env.TUYA_ACCESS_SECRET, ''),
+    tuyaRegion: str(env.TUYA_REGION, 'eu'),
+    tuyaUid: str(env.TUYA_UID, ''),
+    homeAssistantUrl: str(env.HOME_ASSISTANT_URL, '').replace(/\/+$/, ''),
+    homeAssistantToken: str(env.HOME_ASSISTANT_TOKEN, ''),
+    homeAssistantExclude: list(env.HOME_ASSISTANT_EXCLUDE),
+    smartHomeAllowSensitive: bool(env.SMART_HOME_ALLOW_SENSITIVE, false),
+    // Raum des Echos: "mach das Licht an" ohne Raum meint dann die Lampen hier.
+    echoRoom: str(env.ECHO_RAUM, ''),
+    // Standard-Echo für Alexa-Sprachbefehle über Home Assistant.
+    alexaDevice: str(env.ALEXA_GERAET, ''),
+
+    // Strommessung: Preis für die Kostenangabe, Empfänger der CSV-Dateien und der Helfer, der
+    // den Skill nach dem Ende einer Messung weckt (Google Apps Script, siehe helper/).
+    electricityPrice: price(env.STROMPREIS),
+    reportEmail: str(env.REPORT_EMAIL, ''),
+    helperUrl: str(env.HELPER_URL, ''),
+    helperSecret: str(env.HELPER_SECRET, ''),
+    jobBudgetMs: num(env.JOB_BUDGET_MS, 6500),
+
     // Optional: Anfragen anderer Skills ablehnen (bei eigener Lambda-Funktion sinnvoll).
     skillId: str(env.ALEXA_SKILL_ID, ''),
 
@@ -122,4 +153,4 @@ function getConfig() {
   return cached;
 }
 
-module.exports = { buildConfig, getConfig, loadDotEnv };
+module.exports = { buildConfig, getConfig, loadDotEnv, price };

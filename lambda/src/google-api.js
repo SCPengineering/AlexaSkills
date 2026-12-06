@@ -97,6 +97,15 @@ class GoogleApi {
     return this.call('POST', `${GMAIL}/drafts/send`, { body: { id }, timeoutMs: 5000 });
   }
 
+  /** Sendet eine fertige Mail sofort (nur für Berichte an den Nutzer selbst). */
+  sendMessage(raw) {
+    return this.call('POST', `${GMAIL}/messages/send`, { body: { raw }, timeoutMs: 5000 });
+  }
+
+  getProfile() {
+    return this.call('GET', `${GMAIL}/profile`);
+  }
+
   // Kalender
   listCalendars() {
     return this.call('GET', `${CALENDAR}/users/me/calendarList${query({ minAccessRole: 'reader', maxResults: 100 })}`);

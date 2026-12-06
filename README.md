@@ -1,6 +1,6 @@
 # Claude für Alexa
 
-Ein Alexa-Skill, der Alexas Gehirn so weit wie möglich durch Claude ersetzt. Du sprichst mit deinem Echo, und Claude antwortet: frei formuliert, mit Gedächtnis, mit Zugriff auf Google Kalender, Gmail, Google Aufgaben und Kontakte, mit Alexa-Erinnerungen, Timern, Wetter und Websuche.
+Ein Alexa-Skill, der Alexas Gehirn so weit wie möglich durch Claude ersetzt. Du sprichst mit deinem Echo, und Claude antwortet: frei formuliert, mit Gedächtnis, mit Zugriff auf Google Kalender, Gmail, Google Aufgaben und Kontakte, mit Alexa-Erinnerungen, Timern, Wetter und Websuche. Auf Wunsch steuert Claude auch dein Smart Home über Tuya (Smart Life) oder Home Assistant, legt Zeitpläne auf den Geräten an und schickt dir Stromverbrauchsmessungen als Datei.
 
 > Der Code ist fertig. Für den Betrieb fehlen noch drei Dinge, die nur du machen kannst: den Skill in der Alexa-Konsole anlegen, einen Anthropic-API-Schlüssel eintragen und (für Kalender und Mails) Google verbinden. Die Anleitung steht unten unter [Einrichtung](#einrichtung).
 
@@ -11,6 +11,7 @@ Ein Alexa-Skill, der Alexas Gehirn so weit wie möglich durch Claude ersetzt. Du
 - [Morgens wecken lassen und Briefing hören](#morgens-wecken-lassen-und-briefing-hören)
 - [Grenzen und wie man sie umgeht](#grenzen-und-wie-man-sie-umgeht)
 - [Einrichtung](#einrichtung)
+- [Smart Home](#smart-home)
 - [Einstellungen](#einstellungen)
 - [Kosten](#kosten)
 - [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
@@ -32,6 +33,10 @@ Ein Alexa-Skill, der Alexas Gehirn so weit wie möglich durch Claude ersetzt. Du
 | Wetter | "Brauche ich heute einen Schirm?", "Wie wird das Wetter am Wochenende in Hamburg?" |
 | Websuche | Nachrichten, Ergebnisse, Öffnungszeiten, alles Aktuelle. |
 | Briefing | "Guten Morgen": Wetter, Termine, neue Mails und fällige Aufgaben in einer halben Minute. |
+| Smart Home (Tuya, Home Assistant) | "Mach das Licht im Wohnzimmer aus", "Dimm die Stehlampe auf 30 Prozent, warmweiß", "Starte die Szene Filmabend", "Ist die Kaffeemaschine noch an?", "Wie warm ist es im Bad?" |
+| Zeitpläne | "Mach die Stehlampe werktags um 6:30 an und um 22 Uhr aus", "Schalt die Kaffeemaschine in einer halben Stunde aus", "Weck mich um halb sieben mit Licht", "Welche Zeitpläne gibt es?" |
+| Strom | "Was zieht die Waschmaschine gerade?", "Wie viel Strom hat der Trockner heute gebraucht?", "Tracke den Stromverbrauch der Waschmaschine in den nächsten drei Stunden jede Minute und schick mir die Datei per Mail." |
+| Alexa bedienen (mit Home Assistant) | "Stell einen Wecker für 6 Uhr", "Spiel WDR 2 in der Küche", "Setz Milch auf Alexas Einkaufsliste." Claude lässt Alexa den Befehl ausführen. |
 
 Wenn eine Antwort dauert, sagt Alexa zwischendurch "Moment" oder "Ich schaue in deinen Kalender", und lange Antworten beginnen schon, während Claude noch schreibt.
 
@@ -53,13 +58,14 @@ Ein Skill darf Alexas eingebauten Wecker nicht stellen. Es gibt zwei gute Wege:
    - Gerät: dein Echo im Schlafzimmer.
 
    Dann klingelt morgens der normale Alexa-Wecker, und wenn du ihn ausmachst, liest Claude dir Wetter, Termine und Mails vor.
+3. **Mit Smart Home:** Mit Home Assistant und der Integration *Alexa Devices* stellt Claude auf "Weck mich um halb sieben" einen echten Alexa-Wecker. Mit einer Lampe in Tuya oder Home Assistant gibt es zusätzlich einen Lichtwecker, der vorher langsam heller wird (siehe [Smart Home](#smart-home)).
 
 ## Grenzen und wie man sie umgeht
 
 - **"Claude" als Aktivierungswort geht nicht.** Echo-Geräte hören nur auf Alexa, Amazon, Echo, Computer oder Ziggy, und das kann kein Skill ändern. Am nächsten kommst du so: In der Alexa-App eine Routine mit dem Auslöser *Wenn du etwas sagst* → "Claude" und der Aktion *Benutzerdefiniert* → `öffne Claude` anlegen. Dann reicht "Alexa, Claude", und du bist im Gesprächsmodus. Wer mag, stellt das Aktivierungswort auf "Computer" um.
-- **Was ein Skill nicht steuern kann:** Musik und Radio, Smart-Home-Geräte, Anrufe, Drop In, Lautstärke, Alexas eigene Wecker und Alexas Einkaufsliste. Claude sagt dir dann, welcher Satz an Alexa direkt funktioniert. Listen führt Claude stattdessen in Google Tasks.
+- **Was ein Skill nicht steuern kann:** Alexas eigene Smart-Home-Geräte, Musik und Radio, Anrufe, Drop In, Lautstärke, Alexas eigene Wecker und Alexas Einkaufsliste. Licht, Steckdosen und Co. steuert Claude stattdessen direkt über Tuya oder Home Assistant (siehe [Smart Home](#smart-home)). Mit Home Assistant und der Integration *Alexa Devices* lässt Claude außerdem Alexa selbst Befehle ausführen, vom Wecker bis zum Radio. Ohne das sagt Claude dir, welcher Satz an Alexa direkt funktioniert. Listen führt Claude in Google Tasks.
 - **Acht Sekunden:** Alexa wartet auf jeden Skill höchstens etwa acht Sekunden. Dauert eine Antwort länger, sagt Claude, was fertig ist, und fragt "Soll ich weitermachen?". Ein "Ja" setzt die Antwort fort.
-- **Nur auf Ansprache:** Ein Skill kann nicht von sich aus sprechen. Ausnahme sind Erinnerungen und Timer, die Claude für dich anlegt.
+- **Nur auf Ansprache:** Ein Skill kann nicht von sich aus sprechen. Ausnahme sind Erinnerungen und Timer, die Claude für dich anlegt. Zeitpläne laufen auf den Smart-Home-Geräten selbst, und für Mails nach einer Strommessung weckt ein kleiner [Helfer](helper/README.md) den Skill.
 - **Spracherkennung:** Was du sagst, erkennt zuerst Alexa. Verhört sie sich, deutet Claude das meist richtig, aber nicht immer.
 
 ## Einrichtung
@@ -141,6 +147,83 @@ Statt Alexa-hosted geht auch eine eigene Lambda-Funktion, etwa für eine neuere 
 3. Für das Gedächtnis eine DynamoDB-Tabelle mit Partitionsschlüssel `id` (String) anlegen, `DYNAMODB_PERSISTENCE_TABLE_NAME` und `DYNAMODB_PERSISTENCE_REGION` setzen und der Funktion `dynamodb:GetItem` und `dynamodb:PutItem` darauf erlauben.
 4. Trigger *Alexa Skills Kit* mit der Skill-ID hinzufügen und die ARN der Funktion in der Developer Console unter *Build → Endpoint* eintragen.
 
+Mit eigener Funktion darf ein Hintergrundauftrag (Versand nach einer Strommessung) länger laufen: Timeout etwa auf 30 Sekunden stellen und `JOB_BUDGET_MS=25000` setzen. Dann gehen auch Messungen über mehrere Tage mit sehr vielen Meldungen durch.
+
+## Smart Home
+
+Claude schaltet Licht, Steckdosen, Schalter, Rollläden, Heizkörperthermostate und Szenen, legt Zeitpläne direkt auf den Geräten an und wertet den Stromverbrauch von Steckdosen mit Messfunktion aus. Dafür spricht der Skill selbst mit der **Tuya Cloud** (Smart Life, Tuya Smart und die vielen Marken, die darauf aufbauen) und auf Wunsch zusätzlich mit **Home Assistant**. Ohne diese Einstellungen bleibt alles wie vorher; die Smart-Home-Werkzeuge erscheinen dann gar nicht.
+
+> **Warum nicht über Alexa?** Amazon lässt Skills weder Alexas Smart-Home-Geräte schalten noch Routinen anlegen. Deshalb geht der Skill direkt zur Cloud des Herstellers. Die Geräte bleiben trotzdem in Alexa eingebunden, "Alexa, Licht aus" funktioniert weiter wie bisher.
+
+### Tuya einrichten (einmalig, etwa 15 Minuten)
+
+1. Auf [platform.tuya.com](https://platform.tuya.com) ein Entwicklerkonto anlegen. Das ist ein eigenes Konto, nicht das der Smart-Life-App.
+2. *Cloud → Development → Create Cloud Project*: Name zum Beispiel "Claude", *Industry* Smart Home, *Development Method* **Smart Home**, *Data Center* **Central Europe Data Center**. Das Rechenzentrum muss zu dem Land passen, mit dem du in der Smart-Life-App angemeldet bist; für Deutschland ist das Mitteleuropa.
+3. Im folgenden Assistenten die vorgeschlagenen API-Dienste übernehmen (*Authorize*). Gebraucht werden **IoT Core**, **Authorization Token Management** und **Smart Home Basic Service**, für Szenen außerdem **Smart Home Scene Linkage**. Fehlt später einer, lässt er sich im Projekt unter *Service API* nachtragen.
+4. Im Projekt *Devices → Link App Account → Add App Account*. In der Smart-Life-App unter *Ich* oben rechts das Scan-Symbol antippen, den QR-Code scannen und bestätigen. Danach stehen deine Geräte unter *All Devices*.
+5. Auf der Übersichtsseite des Projekts (*Overview*) stehen **Access ID** und **Access Secret** (manchmal *Client ID* und *Client Secret* genannt). Beides in `lambda/.env` eintragen, dann *Save* und *Deploy*:
+   ```
+   TUYA_ACCESS_ID=…
+   TUYA_ACCESS_SECRET=…
+   TUYA_REGION=eu
+   ```
+6. Ausprobieren: "Alexa, frag Claude, welche Geräte ich habe."
+
+Gerätenamen und Räume kommen aus der Smart-Life-App; eindeutige Namen helfen. Claude versteht "Licht im Wohnzimmer", "alle Lichter" oder "Steckdose Kaffeemaschine" und fragt nach, wenn mehrere Geräte passen. Mit `ECHO_RAUM=Schlafzimmer` meint "Mach das Licht an" ohne Raumangabe die Lampen im Schlafzimmer.
+
+**Testphase verlängern:** Tuya stellt IoT Core für private Projekte kostenlos als Testphase bereit, die nach einiger Zeit abläuft und sich kostenlos verlängern lässt. Sagt Claude, die Testphase sei abgelaufen, unter *Cloud → Cloud Services → IoT Core → My Subscriptions* auf *Extend Trial Period* klicken und kurz begründen, etwa "private smart home control".
+
+### LEDVANCE SMART+
+
+LEDVANCE verkauft unter SMART+ mehrere Gerätefamilien, und nur eine davon läuft über Tuya:
+
+| Geräte | Technik | So erreicht Claude sie |
+| --- | --- | --- |
+| **SMART+ WiFi** (App "LEDVANCE SMART+") | Tuya unter LEDVANCE-Namen | Ein Konto der LEDVANCE-App lässt sich nicht mit dem Tuya-Projekt verknüpfen, nur Smart Life oder Tuya Smart. Deshalb die Geräte in die Smart-Life-App umziehen: in der LEDVANCE-App entfernen, das Gerät zurücksetzen (siehe Anleitung, bei Lampen meist mehrmals hintereinander aus- und einschalten) und in Smart Life neu hinzufügen. Danach funktionieren sie wie alle Tuya-Geräte, mit Zeitplänen und, bei Steckdosen, mit Strommessung. |
+| **SMART+ mit Matter** (Matter-Logo, oft auch Thread) | Matter, kein Tuya | Über Home Assistant mit der Matter-Integration. Ohne Home Assistant bleiben sie nur in Alexa schaltbar. |
+| **SMART+ Zigbee** und **Bluetooth** | Zigbee bzw. Bluetooth | Über Home Assistant mit Zigbee-Stick, sonst nur in Alexa. |
+
+Vor dem Umzug von WiFi-Geräten: Zeitpläne aus der LEDVANCE-App notieren, sie gehen dabei verloren. In der Alexa-App danach den Skill "Smart Life" verknüpfen, damit Alexa die Geräte weiter direkt schalten kann, und Alexa-Routinen mit diesen Geräten neu zuordnen. Lässt sich ein Gerät nicht in Smart Life einbinden, bleibt es in der LEDVANCE-App und ist für Claude nur über Home Assistant mit *Alexa Devices* erreichbar (siehe unten).
+
+### Home Assistant (optional)
+
+Wer Home Assistant nutzt, kann es zusätzlich zu Tuya oder stattdessen anbinden. Claude sieht dann alle Geräte dort, egal von welchem Hersteller, legt Zeitpläne als Automationen an (Name beginnt mit "Claude:") und nutzt Leistungssensoren für die Strommessung.
+
+1. Home Assistant muss aus dem Internet per HTTPS erreichbar sein, weil der Skill bei Amazon läuft, zum Beispiel über Home Assistant Cloud (Nabu Casa) oder eine eigene Domain.
+2. Im Profil (unten links) unter *Sicherheit* ein **langlebiges Zugangstoken** erstellen. Der Benutzer braucht Administratorrechte, weil Claude Automationen anlegt.
+3. In `lambda/.env`: `HOME_ASSISTANT_URL=https://…` und `HOME_ASSISTANT_TOKEN=…`. Mit `HOME_ASSISTANT_EXCLUDE` blendest du Entitäten aus.
+
+**Alexa selbst bedienen:** Mit der Home-Assistant-Integration **Alexa Devices** (*Einstellungen → Geräte & Dienste → Integration hinzufügen*, mit dem Amazon-Konto anmelden) lässt Claude einen Echo Sprachbefehle ausführen, als hättest du sie gesagt. Damit gehen auch Dinge, die ein Skill sonst nicht darf: echte Wecker, Musik und Radio, Lautstärke, Ankündigungen, Alexas Einkaufsliste sowie Geräte und Routinen, die nur in Alexa stecken. `ALEXA_GERAET` legt fest, welcher Echo das ausführt. Einkäufe, Anrufe und Drop In löst Claude nur aus, wenn du es ausdrücklich sagst.
+
+Türschlösser und Garagentore öffnet Claude per Sprache nicht, außer du setzt `SMART_HOME_ALLOW_SENSITIVE=true`.
+
+### Zeitpläne
+
+- "Mach die Stehlampe werktags um 6:30 an und um 22 Uhr aus": Claude legt zwei Timer direkt beim Gerät in der Tuya Cloud an (bei Home Assistant zwei Automationen). Sie laufen ohne Alexa und ohne den Skill.
+- "Schalt die Kaffeemaschine in einer halben Stunde aus": Hat das Gerät einen eingebauten Countdown, nutzt Claude ihn; er erscheint auch in der Smart-Life-App.
+- "Weck mich um halb sieben mit Licht": Lichtwecker. Bei Tuya wird die Lampe ab 6:10 Uhr in fünf Stufen warmweiß heller und ist um 6:30 Uhr ganz hell, bei Home Assistant mit stufenlosem Übergang. Dazu bietet Claude einen Weckton an.
+- "Welche Zeitpläne hat die Stehlampe?", "Pausier den Zeitplan", "Lösch ihn": Claude zeigt auch Zeitpläne aus der App, löscht aber nur auf deinen ausdrücklichen Wunsch.
+
+Die Smart-Life-App zeigt Claudes Tuya-Zeitpläne je nach Gerät nicht in ihrer eigenen Zeitplan-Liste, weil sie in einer eigenen Kategorie liegen. Sie laufen trotzdem, und Claude kann sie auflisten, pausieren und löschen.
+
+### Strom messen und als Datei schicken
+
+Mit Steckdosen, die den Verbrauch messen (in Smart Life zeigen sie Watt und kWh):
+
+- "Was zieht die Waschmaschine gerade?": aktuelle Leistung.
+- "Wie viel Strom hat der Trockner heute gebraucht?": Verbrauch, Durchschnitt, Spitze und mit `STROMPREIS` die Kosten.
+- "Schick mir den Verlauf der Waschmaschine von heute Vormittag als Datei": CSV-Datei per Gmail.
+- "Tracke den Stromverbrauch der Waschmaschine in den nächsten drei Stunden mit Datenpunkten jeder Minute und schick mir die Datei danach als E-Mail": genau so.
+
+**So funktioniert es:** Die Steckdose meldet ihre Leistung bei jeder Änderung an die Tuya Cloud, und Tuya hebt diese Meldungen etwa eine Woche auf. Niemand muss also minütlich nachfragen. Nach dem Ende holt der Skill die Meldungen, rechnet daraus einen Wert pro Minute (zeitgewichteter Mittelwert; zwischen zwei Meldungen gilt der letzte Wert) und schickt eine CSV-Datei, die Excel direkt öffnet: Zeit, Leistung in Watt und Energie seit Beginn in Wattstunden. In der Mail stehen außerdem Durchschnitt, Spitze, Verbrauch und Kosten.
+
+**Versand nach dem Ende:** Ein Alexa-Skill läuft nur, solange jemand mit ihm spricht. Damit die Mail trotzdem von selbst kommt, gibt es zwei Wege:
+
+- **Mit Helfer (empfohlen):** ein kostenloses Google Apps Script, das den Skill zum Ende über Alexas Skill Messaging weckt. Die Mail kommt dann ein paar Minuten nach dem Ende von selbst. Einrichtung in etwa zehn Minuten: [helper/README.md](helper/README.md).
+- **Ohne Helfer:** Alexa erinnert dich zum Ende, und du sagst "Alexa, frag Claude nach der Messung". Claude schickt die Datei dann sofort.
+
+Beides läuft mit dem kostenlosen Alexa-hosted Skill, ein eigenes AWS-Konto ist nicht nötig. Messungen reichen bis zu sieben Tage zurück oder voraus. Weil Alexa dem Skill pro Aufruf nur wenige Sekunden lässt, kann ein sehr langer Zeitraum mit sehr vielen Meldungen zu viel werden; dann sagt Claude das und du nimmst einen kürzeren. Drei Stunden minütlich sind kein Problem. Mit Home Assistant geht dasselbe mit jedem Leistungssensor; die Werte kommen dann aus dem Verlauf von Home Assistant.
+
 ## Einstellungen
 
 Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.example). Die wichtigsten:
@@ -156,11 +239,18 @@ Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.
 | `KEEP_SESSION_OPEN` | `auto` | `always`: Alexa hört nach jeder Antwort weiter zu |
 | `HISTORY_MAX_TURNS`, `CONTEXT_TTL_MINUTES` | `8`, `30` | wie viel und wie lange Claude den Gesprächsverlauf behält |
 | `WEB_SEARCH` | `true` | Websuche ein oder aus |
+| `TUYA_ACCESS_ID`, `TUYA_ACCESS_SECRET`, `TUYA_REGION` | –, –, `eu` | Smart Home über das eigene Tuya-Cloud-Projekt |
+| `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` | – | Smart Home über Home Assistant, dazu Alexa-Befehle mit *Alexa Devices* |
+| `ECHO_RAUM` | – | Raum des Echos: "Licht an" meint dann die Lampen dort |
+| `STROMPREIS` | – | Euro je kWh für die Kostenangabe, zum Beispiel `0,32` |
+| `REPORT_EMAIL` | Adresse des Google-Kontos | Empfänger der Strom-Dateien |
+| `HELPER_URL`, `HELPER_SECRET` | – | Helfer für den automatischen Versand nach einer Messung |
 
 ## Kosten
 
 - **Claude:** Opus 5.5 kostet 4 Dollar pro Million Eingabe-Token und 20 Dollar pro Million Ausgabe-Token. Systemprompt und Werkzeugbeschreibungen (rund 6.000 Token) werden zwischengespeichert und kosten bei der nächsten Frage nur ein Zwanzigstel; nach fünf Minuten Pause verfällt der Zwischenspeicher. Eine Frage kostet damit etwa ein bis vier Cent, mit Websuche etwa einen Cent mehr. Bei 20 Fragen am Tag sind das grob 10 bis 25 Euro im Monat, mit `claude-sonnet-5-5` etwa die Hälfte. In der Claude Console kannst du ein Ausgabenlimit setzen.
 - **Alexa-hosted, Google-APIs und Wetter (Open-Meteo):** für den Eigengebrauch kostenlos.
+- **Smart Home:** Tuya Cloud (IoT Core als verlängerbare Testphase), Home Assistant und der Apps-Script-Helfer kosten nichts. Mit Smart Home wachsen Systemprompt und Werkzeugliste auf rund 9.000 Token; zwischengespeichert macht das pro Frage weniger als einen Cent aus.
 
 ## Datenschutz und Sicherheit
 
@@ -168,6 +258,8 @@ Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.
 - **Was gespeichert wird:** Der Gesprächsverlauf liegt 30 Minuten in der DynamoDB-Tabelle deines Skills, gemerkte Fakten bleiben, bis du sie löschen lässt ("Vergiss alles, was du dir gemerkt hast"). "Neues Gespräch" löscht den Verlauf sofort.
 - **Schlüssel:** Der API-Schlüssel steht nur in `lambda/.env` bzw. in Umgebungsvariablen, nie im Repo. Das Repo ist öffentlich.
 - **Schutz vor untergeschobenen Anweisungen:** Inhalte aus Mails, Terminen und Webseiten behandelt Claude als Daten, nicht als Befehle. Zusätzlich verhindert der Code, dass eine Mail im selben Zug entworfen und gesendet wird: Senden geht erst, nachdem du den Entwurf gehört und in einer neuen Äußerung zugestimmt hast.
+- **Smart Home:** Gerätenamen, Räume und Zustände gehen an Claude, wenn du danach fragst oder etwas schaltest. Schalten, Zeitpläne und Alexa-Befehle löst Claude nur auf deinen Wunsch aus, nie wegen eines Inhalts aus Mails oder Webseiten. Die Zugangsdaten für Tuya und Home Assistant stehen nur in `lambda/.env`.
+- **Strommessung:** Die CSV-Datei geht über dein Gmail an dich selbst (oder an `REPORT_EMAIL`). Der Helfer bei Google speichert nur Auftragsnummer, Zeitpunkt und deine anonyme Alexa-Nutzerkennung.
 - **Logs:** Standardmäßig landen keine Gesprächsinhalte in den Logs. Mit `DEBUG_LOG=true` schon, also nur zur Fehlersuche einschalten.
 
 ## Fehlersuche
@@ -180,6 +272,11 @@ Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.
 | "API nicht aktiviert" | Die genannte Google-API in der Cloud Console aktivieren (Schritt 4.2). |
 | Erinnerungen gehen nicht | In der Alexa-App beim Skill die Berechtigung für Erinnerungen erteilen. |
 | Alexa versteht nur Teile der Frage | Etwas langsamer sprechen. Der Skill bekommt den Text über einen Auffang-Slot (`AMAZON.Person`); lässt der sich in deinem Sprachmodell nicht bauen, im Reiter *Build* einen eigenen Slot-Typ mit ein paar Beispielsätzen als Werten anlegen und dem Slot `anfrage` zuweisen. |
+| Claude findet keine Smart-Home-Geräte | Im Tuya-Projekt unter *Devices* prüfen, ob das App-Konto verknüpft ist und die Geräte dort erscheinen. Wenn nicht: Das Rechenzentrum passt nicht zum Land der App, oder das verknüpfte Konto ist nicht Eigentümer des Haushalts. `TUYA_REGION` muss zum Rechenzentrum passen. |
+| "Die kostenlose Testphase von IoT Core ist abgelaufen" | Im Tuya-Projekt *Cloud → Cloud Services → IoT Core → My Subscriptions → Extend Trial Period*. |
+| "Dem Tuya-Cloud-Projekt fehlt ein API-Dienst" | Im Projekt unter *Service API* die genannten Dienste hinzufügen. |
+| Ein Gerät reagiert nicht oder "unterstützt diesen Befehl nicht" | Manche Geräte kennen nur einen Teil der Befehle. Hilft das nicht, im Tuya-Projekt unter *Devices* den Befehlsmodus des Geräts (*Instruction Mode*) prüfen. |
+| Die Mail nach einer Strommessung kommt nicht | Ohne Helfer kommt sie erst, wenn du nach der Erinnerung "Alexa, frag Claude nach der Messung" sagst. Mit Helfer: im Apps-Script-Projekt unter *Ausführungen* nachsehen und `einrichtungTesten` laufen lassen ([helper/README.md](helper/README.md)). |
 | Antworten sind zu lang oder zu kurz | Einfach sagen: "Antworte ausführlicher" oder "Fass dich kürzer". Mit "Merk dir, dass ich kurze Antworten mag" gilt es dauerhaft. |
 
 ## Technik
@@ -198,10 +295,14 @@ lambda/
   src/voice.js                       Zwischenansagen über die Progressive Response API
   src/state.js                       Gesprächsverlauf und Profil (DynamoDB oder Sitzung)
   src/briefing.js                    Morgen-Briefing mit parallelem Vorabruf
-  src/tools/                         Werkzeuge: Kalender, Mail, Aufgaben, Kontakte, Erinnerungen, Timer, Wetter, Gedächtnis
+  src/tools/                         Werkzeuge: Kalender, Mail, Aufgaben, Kontakte, Erinnerungen, Timer, Wetter, Gedächtnis, Smart Home
+  src/smarthome/                     Tuya Cloud (signierte OpenAPI), Home Assistant, Gerätenamen, Befehle, Strom-Auswertung
+  src/jobs.js                        Aufträge mit Wartezeit (Strommessung) und Versand per Skill Messaging
   src/alexa-api.js, google-api.js, weather-api.js   REST-Zugriffe
   test/                              Tests (node:test), laufen auf Node.js 16 und 22
   scripts/chat.js                    Den Skill im Terminal ausprobieren
+helper/
+  apps-script/Code.gs                Google-Apps-Script-Helfer, weckt den Skill über Skill Messaging
 ```
 
 ### Ablauf einer Anfrage
@@ -221,6 +322,8 @@ lambda/
 - **Denkblöcke:** Innerhalb eines Zuges gehen sie unverändert an Claude zurück, auch über die Berechtigungsabfrage hinweg (Systemprompt und Werkzeuge werden dafür mitgespeichert). Im gespeicherten Verlauf früherer Züge fallen sie weg.
 - **Werkzeugeingaben werden gestreamt** (`eager_input_streaming`) und deshalb im Skill selbst gegen das Schema geprüft.
 - **Websuche in der Grundversion** (`web_search_20250305`), weil sie schneller antwortet als die Variante mit dynamischem Filtern.
+- **Smart Home direkt beim Hersteller:** Skills dürfen Alexas Smart Home weder schalten noch Routinen anlegen. Der Skill signiert deshalb selbst Anfragen an die Tuya OpenAPI (HMAC-SHA256) und nutzt die REST-API von Home Assistant. Zeitpläne liegen als Timer bzw. Automationen im Smart Home und hängen nicht am Skill.
+- **Strom aus den Geräteprotokollen statt Abfragen im Minutentakt:** Ein Skill kann nicht im Hintergrund laufen. Die Leistungsmeldungen speichert Tuya ohnehin; der Skill liest sie nach dem Ende und rechnet sie auf Minutenwerte um. Für den pünktlichen Versand weckt der Apps-Script-Helfer den Skill über die Skill Messaging API.
 - **Node.js 16 und neuer:** Alexa-hosted Skills nutzen eine ältere Node.js-Version ohne eingebautes `fetch`; `src/polyfills.js` rüstet es nach.
 
 ### Lokal testen

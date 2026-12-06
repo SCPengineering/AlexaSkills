@@ -263,6 +263,21 @@ class StateManager {
     this.convo.drafts = keep;
   }
 
+  /**
+   * Speichert nach einem Hintergrundauftrag. Das Gespräch bleibt, wie es geladen wurde, damit es
+   * nicht künstlich verlängert wird. Ohne Datenbank gibt es nichts zu speichern.
+   */
+  async saveProfile(timeoutMs = 1500) {
+    if (!(this.store && this.userId && this.loadedFromStore)) return false;
+    try {
+      await withTimeout(this.store.put(this.userId, { profile: this.profile, convo: this.convo }), Math.max(200, timeoutMs), 'Speicher schreiben');
+      return true;
+    } catch (err) {
+      this.log.warn(`Zustand konnte nicht gespeichert werden: ${err.message}`);
+      return false;
+    }
+  }
+
   /** Speichert den Zustand; timeoutMs begrenzt die Wartezeit, damit Alexas Zeitlimit hält. */
   async save(timeoutMs = 1500) {
     this.convo.updatedAt = this.now();

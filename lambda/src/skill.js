@@ -13,10 +13,15 @@ const { StateManager, sanitizeHistory } = require('./state');
 const { ToolRegistry } = require('./tools');
 const { ProgressiveSpeaker } = require('./voice');
 const { Conversation } = require('./conversation');
-const { buildProfileBlock, buildSystem, userTurnText } = require('./prompt');
+const { buildProfileBlock, buildStaticPrompt, buildSystem, userTurnText } = require('./prompt');
 const { cleanForSpeech, escapeSsml, limitLength, splitSentences } = require('./speech');
 const { getUserCache, knownLocationName, resolveHomeLocation, resolveName, resolveTimeZone } = require('./context');
 const { briefingContext, collectBriefingData } = require('./briefing');
+const { SmartHome } = require('./smarthome');
+const { HelperClient, findJob, openJobLines, pruneJobs, runJob } = require('./jobs');
+const { buildReminderRequest } = require('./tools/reminders');
+const { isValidTimeZone } = require('./time');
+const { AccountLinkRequiredError } = require('./errors');
 
 const CARD_TITLE = 'Claude';
 const MAX_SPEECH_CHARS = 6000;
@@ -27,6 +32,11 @@ const HELP_TEXT =
   'Du kannst mit mir reden wie mit einem Menschen. Frag mich zum Beispiel: Was steht heute in meinem Kalender? ' +
   'Welche Mails sind heute gekommen? Weck mich werktags um halb sieben. Wie wird das Wetter morgen? ' +
   'Oder sag: Guten Morgen, dann bekommst du dein Briefing. Wenn du fertig bist, sag einfach Stopp. Was möchtest du wissen?';
+const HELP_TEXT_SMART_HOME =
+  'Du kannst mit mir reden wie mit einem Menschen. Frag mich zum Beispiel: Was steht heute in meinem Kalender? ' +
+  'Welche Mails sind heute gekommen? Mach das Licht im Wohnzimmer an. Schalte die Stehlampe werktags um halb sieben ein. ' +
+  'Wie viel Strom hat die Waschmaschine heute gebraucht? Oder sag: Guten Morgen, dann bekommst du dein Briefing. ' +
+  'Wenn du fertig bist, sag einfach Stopp. Was möchtest du wissen?';
 
 function createLogger(config) {
   return {
@@ -96,6 +106,13 @@ function createSkill(deps = {}) {
   const store = deps.store !== undefined ? deps.store : createStore(config, log);
   const registry = deps.registry || new ToolRegistry(config);
   const weather = new WeatherApi({ http });
+  const smartHome = deps.smartHome || new SmartHome({ config, http, log });
+  const helper = deps.helper || new HelperClient({ http, url: config.helperUrl, secret: config.helperSecret });
+  // Fester Teil des Systemprompts, passend zu den eingerichteten Diensten.
+  const staticPrompt = buildStaticPrompt({
+    smartHome: smartHome.configured,
+    alexaCommands: Boolean(smartHome.adapter('ha')),
+  });
   let client = deps.client || null;
 
   function getClient() {
@@ -137,6 +154,9 @@ function createSkill(deps = {}) {
       google: t.google,
       alexa: t.alexa,
       weather,
+      smartHome,
+      helper,
+      userId: t.userId,
       state: { turn, drafts: state.convo.drafts || (state.convo.drafts = {}) },
       cache: getUserCache(t.userId),
       profile: state.profile,
@@ -278,8 +298,15 @@ function createSkill(deps = {}) {
       for (const scope of options.flags.permissionScopes) ctx.flags.permissionScopes.add(scope);
     }
     const city = knownLocationName(config, state.profile);
-    const profileText = buildProfileBlock({ name: t.name, locationName: city, timeZone: t.timeZone, facts: state.profile.facts });
-    const system = buildSystem(profileText);
+    pruneJobs(state.profile, Date.now());
+    const profileText = buildProfileBlock({
+      name: t.name,
+      locationName: city,
+      timeZone: t.timeZone,
+      facts: state.profile.facts,
+      jobs: openJobLines(state.profile, t.timeZone, Date.now()),
+    });
+    const system = buildSystem(profileText, staticPrompt);
     const tools = registry.definitions({ city });
     const effort = options.effort || config.effort;
     const content = userTurnText(options.extraText ? `${userText}\n\n${options.extraText}` : userText, ctx.now, t.timeZone);
@@ -349,7 +376,7 @@ function createSkill(deps = {}) {
     let result;
     try {
       result = await conversation.run({
-        system: buildSystem(pending.profileText),
+        system: buildSystem(pending.profileText, staticPrompt),
         tools: registry.definitions({ city: pending.city }),
         messages,
         ctx,
@@ -376,6 +403,81 @@ function createSkill(deps = {}) {
       turn: pending.turn,
       userText: '',
     });
+  }
+
+  /** Kurze Fehlermeldung für den Auftrag; Claude erzählt sie beim nächsten Gespräch. */
+  function jobErrorText(err) {
+    if (err instanceof AccountLinkRequiredError) return 'Google-Konto nicht verknüpft';
+    return String(err && err.message ? err.message : err).slice(0, 200);
+  }
+
+  /**
+   * Hintergrundauftrag: Der Helfer weckt den Skill über Alexas Skill Messaging, wenn eine
+   * Strommessung zu Ende ist. Es gibt dabei kein Gespräch und keine Sprachausgabe.
+   */
+  async function handleSkillMessage(handlerInput) {
+    const startedAt = Date.now();
+    const envelope = handlerInput.requestEnvelope;
+    const message = (envelope.request && envelope.request.message) || {};
+    const system = (envelope.context && envelope.context.System) || {};
+    const user = system.user || {};
+    const empty = () => handlerInput.responseBuilder.getResponse();
+    const jobId = typeof message.jobId === 'string' ? message.jobId : '';
+    if (!jobId || !user.userId) {
+      log.warn('Skill-Nachricht ohne Auftrag erhalten');
+      return empty();
+    }
+    const state = new StateManager({ store, attributesManager: null, userId: user.userId, config, log });
+    await state.load();
+    const job = findJob(state.profile, jobId);
+    if (!job || job.status !== 'geplant') {
+      log.info(`Auftrag ${jobId}: nichts zu tun (${job ? job.status : 'unbekannt'})`);
+      return empty();
+    }
+    if (startedAt < job.bis) {
+      // Zu früh geweckt: Die Messung läuft noch. Claude verschickt sie dann im nächsten Gespräch.
+      log.warn(`Auftrag ${jobId}: Messung läuft noch, Nachricht zu früh`);
+      return empty();
+    }
+    const timeZone = isValidTimeZone(state.profile.timeZone) ? state.profile.timeZone : config.timeZone;
+    const ctx = {
+      config,
+      log,
+      smartHome,
+      timeZone,
+      now: new Date(),
+      google: new GoogleApi({ http, accessToken: user.accessToken }),
+      profile: state.profile,
+      // Etwas Zeit zum Speichern übrig lassen.
+      deadline: startedAt + config.jobBudgetMs - 1500,
+    };
+    let outcome;
+    try {
+      await runJob(job, ctx);
+      outcome = { status: 'gesendet', an: job.an, erledigt: job.erledigt };
+      log.info(`Auftrag ${jobId}: Strombericht verschickt nach ${Date.now() - startedAt} ms`);
+    } catch (err) {
+      outcome = { status: 'fehler', fehler: jobErrorText(err), erledigt: Date.now() };
+      log.warn(`Auftrag ${jobId} fehlgeschlagen: ${err.message}`);
+      // Ohne Erinnerung erfährt der Nutzer sonst nichts davon.
+      if (job.versand === 'automatisch') {
+        const alexa = AlexaApi.fromRequestEnvelope(envelope, http);
+        const reminder = buildReminderRequest(
+          { text: `Die Strommessung für ${job.name} konnte ich nicht verschicken. Frag Claude nach der Messung.`, in_minuten: 1 },
+          { timeZone, now: new Date(), locale: 'de-DE' },
+        );
+        await alexa.createReminder(reminder).catch((e) => log.debug(`Keine Erinnerung möglich: ${e.message}`));
+      }
+    }
+    // Frisch laden und nur den Auftrag ändern, damit ein gleichzeitiges Gespräch nichts verliert.
+    const fresh = new StateManager({ store, attributesManager: null, userId: user.userId, config, log });
+    await fresh.load();
+    const target = fresh.persistent ? fresh : state;
+    Object.assign(findJob(target.profile, jobId) || job, outcome);
+    if (!target.profile.email && state.profile.email) target.profile.email = state.profile.email;
+    pruneJobs(target.profile, Date.now());
+    await target.saveProfile(1500);
+    return empty();
   }
 
   // ---------------------------------------------------------------- Handler
@@ -469,7 +571,11 @@ function createSkill(deps = {}) {
   const HelpIntentHandler = {
     canHandle: (input) =>
       Alexa.getRequestType(input.requestEnvelope) === 'IntentRequest' && Alexa.getIntentName(input.requestEnvelope) === 'AMAZON.HelpIntent',
-    handle: (input) => input.responseBuilder.speak(HELP_TEXT).reprompt('Was möchtest du wissen?').getResponse(),
+    handle: (input) =>
+      input.responseBuilder
+        .speak(smartHome.configured ? HELP_TEXT_SMART_HOME : HELP_TEXT)
+        .reprompt('Was möchtest du wissen?')
+        .getResponse(),
   };
 
   const StopIntentHandler = {
@@ -500,6 +606,11 @@ function createSkill(deps = {}) {
       }
       return runChat(input, slots.join(' '));
     },
+  };
+
+  const SkillMessageHandler = {
+    canHandle: (input) => Alexa.getRequestType(input.requestEnvelope) === 'Messaging.MessageReceived',
+    handle: (input) => handleSkillMessage(input),
   };
 
   const SessionEndedRequestHandler = {
@@ -543,6 +654,7 @@ function createSkill(deps = {}) {
       HelpIntentHandler,
       StopIntentHandler,
       PermissionResponseHandler,
+      SkillMessageHandler,
       OtherIntentHandler,
       SessionEndedRequestHandler,
       SystemExceptionHandler,

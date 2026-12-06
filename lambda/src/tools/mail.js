@@ -146,6 +146,42 @@ function buildMime({ to, subject, body, inReplyTo, references }) {
   return Buffer.from(message, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function base64url(text) {
+  return Buffer.from(text, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Mail mit Anhängen (multipart/mixed), z. B. eine CSV-Datei. */
+function buildMimeWithAttachments({ to, subject, body, attachments = [] }) {
+  const boundary = `claude-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const wrap = (b64) => b64.replace(/.{76}/g, '$&\r\n');
+  const parts = [
+    `To: ${formatAddressHeader(to)}`,
+    `Subject: ${encodeWord(subject)}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    wrap(Buffer.from(String(body || ''), 'utf8').toString('base64')),
+  ];
+  for (const attachment of attachments) {
+    const content = Buffer.isBuffer(attachment.content) ? attachment.content : Buffer.from(String(attachment.content), 'utf8');
+    const filename = encodeWord(attachment.filename);
+    parts.push(
+      `--${boundary}`,
+      `Content-Type: ${attachment.mimeType || 'application/octet-stream'}; name="${filename}"`,
+      `Content-Disposition: attachment; filename="${filename}"`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      wrap(content.toString('base64')),
+    );
+  }
+  parts.push(`--${boundary}--`, '');
+  return base64url(parts.join('\r\n'));
+}
+
 const listMails = {
   name: 'mails_abrufen',
   phrase: 'Ich schaue in deine Mails.',
@@ -357,4 +393,4 @@ const sendDraft = {
 };
 
 module.exports = [listMails, readMail, mailAction, createDraft, sendDraft];
-module.exports.helpers = { buildMime, decodeBase64Url, extractBody, htmlToText, stripQuoted, extractAddresses };
+module.exports.helpers = { buildMime, buildMimeWithAttachments, decodeBase64Url, extractBody, htmlToText, stripQuoted, extractAddresses };

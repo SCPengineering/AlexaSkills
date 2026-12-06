@@ -6,7 +6,7 @@
         "de-DE": {
           "name": "Claude",
           "summary": "Sprich mit Claude von Anthropic statt mit Alexas eigenem Sprachmodell.",
-          "description": "Leitet deine Fragen an Claude von Anthropic weiter. Claude kennt auf Wunsch deinen Google Kalender, deine Gmail-Mails, Google Aufgaben und Kontakte, legt Alexa-Erinnerungen (auch wiederkehrende Weck-Erinnerungen) und Timer an, sagt das Wetter, sucht im Netz und merkt sich, was du ihm erzählst.",
+          "description": "Leitet deine Fragen an Claude von Anthropic weiter. Claude kennt auf Wunsch deinen Google Kalender, deine Gmail-Mails, Google Aufgaben und Kontakte, legt Alexa-Erinnerungen (auch wiederkehrende Weck-Erinnerungen) und Timer an, steuert auf Wunsch dein Smart Home über Tuya oder Home Assistant, sagt das Wetter, sucht im Netz und merkt sich, was du ihm erzählst.",
           "examplePhrases": [
             "Alexa, öffne Claude",
             "Alexa, frag Claude, was heute in meinem Kalender steht",

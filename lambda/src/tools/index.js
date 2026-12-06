@@ -1,6 +1,6 @@
 'use strict';
 
-const { AccountLinkRequiredError, PermissionRequiredError, ToolInputError } = require('../errors');
+const { AccountLinkRequiredError, PermissionRequiredError, ServiceError, ToolInputError } = require('../errors');
 const { HttpError, TimeoutError } = require('../http');
 const { SCOPES } = require('../alexa-api');
 
@@ -13,6 +13,7 @@ const timerTools = require('./timers');
 const weatherTools = require('./weather');
 const memoryTools = require('./memory');
 const sessionTools = require('./session');
+const smartHomeTools = require('./smarthome');
 
 const ALL_TOOLS = [].concat(
   calendarTools,
@@ -23,6 +24,7 @@ const ALL_TOOLS = [].concat(
   timerTools,
   weatherTools,
   memoryTools,
+  smartHomeTools,
   sessionTools,
 );
 
@@ -102,7 +104,8 @@ function withTimeout(promise, ms) {
 class ToolRegistry {
   constructor(config, tools = ALL_TOOLS) {
     this.config = config;
-    this.tools = tools;
+    // Werkzeuge mit enabled(config) erscheinen nur, wenn ihr Dienst eingerichtet ist (z. B. Smart Home).
+    this.tools = tools.filter((tool) => !tool.enabled || tool.enabled(config));
     this.byName = new Map(tools.map((tool) => [tool.name, tool]));
   }
 
@@ -172,7 +175,7 @@ class ToolRegistry {
         ctx.flags.linkAccount = true;
         return fail(`${err.message}. Der Nutzer muss den Skill in der Alexa-App mit Google verknüpfen; eine Karte dazu liegt in der Alexa-App.`);
       }
-      if (err instanceof ToolInputError) return fail(err.message);
+      if (err instanceof ToolInputError || err instanceof ServiceError) return fail(err.message);
       if (err instanceof TimeoutError) return fail('Zeitüberschreitung beim Abruf. Sag dem Nutzer, dass der Dienst gerade nicht schnell genug antwortet.');
       if (err instanceof HttpError) return fail(`Dienst meldet Fehler: ${err.message}`);
       ctx.log.error(`Werkzeug ${tool.name} fehlgeschlagen`, err);

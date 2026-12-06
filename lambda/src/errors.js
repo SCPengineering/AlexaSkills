@@ -26,4 +26,12 @@ class ToolInputError extends Error {
   }
 }
 
-module.exports = { AccountLinkRequiredError, PermissionRequiredError, ToolInputError };
+/** Ein Dienst (z. B. Tuya oder Home Assistant) meldet einen Fehler mit verständlicher Meldung. */
+class ServiceError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ServiceError';
+  }
+}
+
+module.exports = { AccountLinkRequiredError, PermissionRequiredError, ServiceError, ToolInputError };
