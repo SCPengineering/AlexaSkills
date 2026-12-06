@@ -1,0 +1,16 @@
+# Abhängigkeiten
+node_modules/
+
+# Geheimnisse: niemals committen (das Repo ist öffentlich)
+.env
+.env.*
+!.env.example
+
+# ASK CLI und Build-Artefakte
+.ask/
+*.zip
+coverage/
+
+# Systemdateien
+.DS_Store
+Thumbs.db
