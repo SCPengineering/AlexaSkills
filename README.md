@@ -74,8 +74,9 @@ Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Ech
 
 ### 1. API-Schlüssel für Claude
 
-1. In der [Claude Console](https://platform.claude.com/) anmelden, Zahlungsmethode oder Guthaben hinterlegen.
-2. Unter *API Keys* einen neuen Schlüssel erstellen und kopieren. Er beginnt mit `sk-ant-`.
+1. In der [Claude Console](https://platform.claude.com/) anmelden, unter *Billing* eine Zahlungsmethode hinterlegen und Guthaben kaufen. Unter *Spend limits* lässt sich ein Monatslimit setzen.
+2. Auf der Seite [API keys](https://platform.claude.com/keys/api-keys) *Create key* klicken (bietet der Dialog zuerst andere Wege an: *Continue with an API key*). Als *Scope* einen Workspace wählen, zum Beispiel *Default*, nicht die ganze Organisation: Ein Schlüssel für die Organisation braucht bei jeder Anfrage eine Workspace-Angabe, die der Skill nicht mitschickt. Als Ablauf *Never*, sonst verstummt der Skill an dem Tag, an dem der Schlüssel abläuft.
+3. Den Schlüssel sofort kopieren, die Console zeigt ihn nur einmal. Er beginnt mit `sk-ant-`.
 
 ### 2. Skill anlegen (Alexa-hosted, kostenlos)
 
@@ -100,14 +101,14 @@ Die Datei liegt nur in deinem Alexa-hosted-Projekt, nicht auf GitHub. Sie steht 
 
 1. Ein neues Projekt anlegen, zum Beispiel "Claude Alexa".
 2. Unter *APIs & Services → Library* diese vier APIs aktivieren: **Gmail API**, **Google Calendar API**, **Google Tasks API**, **People API**.
-3. *Google Auth Platform* (früher *OAuth consent screen*) einrichten: Typ *External*, App-Name "Claude Alexa", deine Mail als Support-Adresse. Unter *Data Access* diese Scopes hinzufügen:
+3. *Google Auth Platform* (früher *OAuth consent screen*) einrichten: App-Name "Claude Alexa", deine Mail als Support-Adresse. Als Zielgruppe (*Audience*) **Personal** wählen, wenn Google das anbietet, sonst *External*. *Personal* ist für Apps nur für dich gedacht: keine Prüfung, kein Warnhinweis, und die Anmeldung läuft nicht nach sieben Tagen ab. Verknüpfen kann sich dann aber nur das Google-Konto, mit dem du das Projekt anlegst, und die Wahl lässt sich nicht mehr ändern. Unter *Data Access* diese Scopes hinzufügen:
    - `https://www.googleapis.com/auth/gmail.modify`
    - `https://www.googleapis.com/auth/calendar`
    - `https://www.googleapis.com/auth/tasks`
    - `https://www.googleapis.com/auth/contacts.readonly`
    - `https://www.googleapis.com/auth/contacts.other.readonly`
-4. Unter *Audience* die App **veröffentlichen** (*Publish app*, Status "In production"). Im Status "Testing" laufen Googles Anmeldungen nach sieben Tagen ab, und Claude käme dann nicht mehr an Kalender und Mails. Eine Prüfung durch Google brauchst du für den Eigengebrauch nicht; beim Verknüpfen zeigt Google dann einen Warnhinweis, den du über *Erweitert → Weiter zu Claude Alexa* bestätigst.
-5. Unter *Clients* (früher *Credentials*) einen **OAuth-Client** vom Typ *Web application* anlegen. Bei *Authorized redirect URIs* die drei *Alexa Redirect URLs* aus Schritt 6 eintragen. Client-ID und Client-Secret notieren.
+4. Nur bei *External*: Unter *Audience* die App **veröffentlichen** (*Publish app*, Status "In production"). Im Status "Testing" laufen Googles Anmeldungen nach sieben Tagen ab, und Claude käme dann nicht mehr an Kalender und Mails. Eine Prüfung durch Google brauchst du für den Eigengebrauch nicht; beim Verknüpfen zeigt Google dann einen Warnhinweis, den du über *Erweitert → Weiter zu Claude Alexa* bestätigst.
+5. Unter *Clients* (früher *Credentials*) einen **OAuth-Client** vom Typ *Web application* anlegen. Bei *Authorized redirect URIs* die drei *Alexa Redirect URLs* aus Schritt 6 eintragen. Client-ID und Client-Secret sofort notieren: Das Secret zeigt Google nur direkt nach dem Anlegen vollständig an.
 
 **In der Alexa Developer Console** unter *Build → Tools → Account Linking*:
 
@@ -267,6 +268,8 @@ Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.
 | Problem | Lösung |
 | --- | --- |
 | "Mir fehlt noch der API-Schlüssel für Claude" | `lambda/.env` mit `ANTHROPIC_API_KEY` anlegen, speichern, *Deploy*. |
+| "Das Guthaben in der Claude Console ist aufgebraucht" | In der Claude Console unter *Billing* Guthaben kaufen oder *Auto-reload* einschalten. |
+| "Der API-Schlüssel gilt für die ganze Organisation" | Einen neuen Schlüssel mit einem Workspace als *Scope* erstellen (Schritt 1) und in `lambda/.env` ersetzen. |
 | Alexa sagt "Bei der Antwort des Skills ist ein Problem aufgetreten" | Logs ansehen: im Reiter *Code* über *CloudWatch Logs*. Meist eine Zeitüberschreitung: `CLAUDE_SPEED=fast` oder `CLAUDE_MODEL=claude-sonnet-5-5` probieren. |
 | Claude sagt, das Google-Konto sei nicht verknüpft | Schritt 4 prüfen und in der Alexa-App *Konto verknüpfen*. Klappt es nur sieben Tage lang, ist die Google-App noch im Status "Testing". |
 | "API nicht aktiviert" | Die genannte Google-API in der Cloud Console aktivieren (Schritt 4.2). |

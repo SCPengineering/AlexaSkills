@@ -86,8 +86,27 @@ function askForDirective(scope) {
   };
 }
 
+/**
+ * Einrichtungsfehler, die die API mit Status 400 meldet. Sie liegen nicht am
+ * Gesprächsverlauf, deshalb bleibt der Verlauf in diesen Fällen erhalten.
+ */
+function setupProblem(err) {
+  if (err.status !== 400) return null;
+  const body = err.error && err.error.error;
+  const message = String((body && body.message) || err.message || '');
+  if (/credit balance/i.test(message)) {
+    return 'Das Guthaben in der Claude Console ist aufgebraucht. Lade es dort unter Billing auf, dann geht es weiter.';
+  }
+  if (/anthropic-workspace-id/i.test(message)) {
+    return 'Der API-Schlüssel gilt für die ganze Organisation. Erstell in der Claude Console einen Schlüssel für einen Workspace und trag ihn in die Datei .env ein.';
+  }
+  return null;
+}
+
 function describeApiError(err) {
   const status = err.status;
+  const setup = setupProblem(err);
+  if (setup) return setup;
   if (status === 401) return 'Der API-Schlüssel für Claude wird nicht angenommen. Bitte prüf ihn in der Datei .env.';
   if (status === 403) return 'Claude lehnt den Zugriff ab. Bitte prüf Schlüssel und Guthaben in der Claude Console.';
   if (status === 429) return 'Claude ist gerade am Limit. Versuch es bitte in einer Minute noch mal.';
@@ -261,7 +280,7 @@ function createSkill(deps = {}) {
   async function handleApiFailure(t, err) {
     if (err instanceof APIError) {
       log.error(`Claude-API-Fehler ${err.status}: ${err.message}`);
-      if (err.status === 400) {
+      if (err.status === 400 && !setupProblem(err)) {
         // Ein kaputter Verlauf soll nicht jeden weiteren Zug blockieren.
         t.state.resetConversation();
         await t.state.save();

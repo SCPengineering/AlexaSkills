@@ -207,6 +207,26 @@ test('400 vom API setzt das Gespräch zurück', async () => {
   assert.strictEqual(after.convo.history.length, 0);
 });
 
+test('fehlendes Guthaben wird genannt und der Verlauf bleibt', async () => {
+  const message = 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.';
+  const error = new APIError(400, { type: 'error', error: { type: 'invalid_request_error', message } }, undefined, new Headers());
+  const store = new MemoryStore();
+  const { skill } = makeSkill({ store, scripts: [{ text: ['Eins.'] }, { error }] });
+  await skill.invoke(envelope(chatRequest('erste frage')));
+  const response = await skill.invoke(envelope(chatRequest('zweite frage')));
+  assert.match(speechOf(response), /Guthaben/);
+  const after = await store.get('amzn1.ask.account.TEST');
+  assert.strictEqual(after.convo.history.length, 2);
+});
+
+test('Schlüssel für die ganze Organisation wird erklärt', async () => {
+  const message = 'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header with the ID of the workspace to use.';
+  const error = new APIError(400, { type: 'error', error: { type: 'invalid_request_error', message } }, undefined, new Headers());
+  const { skill } = makeSkill({ scripts: [{ error }] });
+  const response = await skill.invoke(envelope(chatRequest('hallo')));
+  assert.match(speechOf(response), /Workspace/);
+});
+
 test('ohne API-Schlüssel gibt es einen Einrichtungshinweis', async () => {
   const skill = createSkill({ config: testConfig({ anthropicApiKey: '' }), store: new MemoryStore(), fetch: fakeFetch(alexaRoutes()), log: silentLog });
   const response = await skill.invoke(envelope(chatRequest('hallo')));
