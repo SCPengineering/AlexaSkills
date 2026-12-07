@@ -1,0 +1,150 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "claude",
+      "intents": [
+        {
+          "name": "ChatIntent",
+          "slots": [
+            {
+              "name": "anfrage",
+              "type": "AMAZON.Person"
+            }
+          ],
+          "samples": [
+            "{anfrage}"
+          ]
+        },
+        {
+          "name": "BriefingIntent",
+          "slots": [],
+          "samples": [
+            "briefing",
+            "das briefing",
+            "mein briefing",
+            "morgenbriefing",
+            "mein morgenbriefing",
+            "tagesbriefing",
+            "mein tagesbriefing",
+            "gib mir mein briefing",
+            "gib mir das briefing",
+            "gib mir mein morgenbriefing",
+            "starte das briefing",
+            "starte mein briefing",
+            "nach meinem briefing",
+            "nach dem briefing",
+            "nach meinem morgenbriefing",
+            "um mein briefing",
+            "tagesüberblick",
+            "mein tagesüberblick",
+            "gib mir einen tagesüberblick",
+            "guten morgen"
+          ]
+        },
+        {
+          "name": "WeiterIntent",
+          "slots": [],
+          "samples": [
+            "weiter",
+            "mach weiter",
+            "mach bitte weiter",
+            "bitte weiter",
+            "weiter bitte",
+            "erzähl weiter",
+            "sprich weiter",
+            "lies weiter",
+            "lies weiter vor",
+            "fahr fort",
+            "und weiter",
+            "mehr",
+            "erzähl mehr",
+            "erzähl mir mehr"
+          ]
+        },
+        {
+          "name": "NeuesGespraechIntent",
+          "slots": [],
+          "samples": [
+            "neues gespräch",
+            "neues thema",
+            "neu anfangen",
+            "fang von vorne an",
+            "lass uns neu anfangen",
+            "vergiss das gespräch",
+            "vergiss unser gespräch",
+            "lösche den verlauf",
+            "lass uns über etwas anderes reden"
+          ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": [
+            "ja bitte",
+            "ja gerne",
+            "gerne",
+            "genau",
+            "richtig",
+            "auf jeden fall",
+            "mach das",
+            "ja mach das"
+          ]
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": [
+            "nein danke",
+            "nö",
+            "lieber nicht",
+            "auf keinen fall"
+          ]
+        },
+        {
+          "name": "AMAZON.RepeatIntent",
+          "samples": [
+            "nochmal",
+            "noch einmal",
+            "wie bitte",
+            "was hast du gesagt",
+            "wiederhole das"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "tschüss",
+            "tschüs",
+            "ciao",
+            "danke",
+            "danke schön",
+            "dankeschön",
+            "vielen dank",
+            "danke das wars",
+            "das wars",
+            "das ist alles",
+            "bis später",
+            "bis dann",
+            "gute nacht",
+            "beenden",
+            "ende"
+          ]
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": [
+            "abbrechen",
+            "vergiss es"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    }
+  }
+}

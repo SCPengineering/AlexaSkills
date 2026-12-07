@@ -1,0 +1,66 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "de-DE": {
+          "name": "Claude",
+          "summary": "Sprich mit Claude von Anthropic statt mit Alexas eigenem Sprachmodell.",
+          "description": "Leitet deine Fragen an Claude von Anthropic weiter. Claude kennt auf Wunsch deinen Google Kalender, deine Gmail-Mails, Google Aufgaben und Kontakte, legt Alexa-Erinnerungen (auch wiederkehrende Weck-Erinnerungen) und Timer an, steuert auf Wunsch dein Smart Home über Tuya oder Home Assistant, sagt das Wetter, sucht im Netz und merkt sich, was du ihm erzählst.",
+          "examplePhrases": [
+            "Alexa, öffne Claude",
+            "Alexa, frag Claude, was heute in meinem Kalender steht",
+            "Alexa, frag Claude nach meinem Briefing"
+          ],
+          "keywords": [
+            "claude",
+            "anthropic",
+            "ki",
+            "assistent",
+            "kalender",
+            "gmail"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "DE"
+      ],
+      "testingInstructions": "Privater Skill, nur für den eigenen Gebrauch.",
+      "category": "ORGANIZERS_AND_ASSISTANTS"
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": true,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false
+    },
+    "apis": {
+      "custom": {}
+    },
+    "permissions": [
+      {
+        "name": "alexa::alerts:reminders:skill:readwrite"
+      },
+      {
+        "name": "alexa::alerts:timers:skill:readwrite"
+      },
+      {
+        "name": "alexa::profile:given_name:read"
+      },
+      {
+        "name": "alexa::profile:name:read"
+      },
+      {
+        "name": "alexa::profile:email:read"
+      },
+      {
+        "name": "alexa::devices:all:address:full:read"
+      },
+      {
+        "name": "alexa::devices:all:geolocation:read"
+      }
+    ]
+  }
+}
