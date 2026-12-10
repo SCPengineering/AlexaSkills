@@ -103,6 +103,21 @@ function setupProblem(err) {
   return null;
 }
 
+/**
+ * Zeit für einen Hintergrundauftrag (Strombericht nach einer Skill-Nachricht). Ohne feste
+ * Einstellung richtet sie sich nach dem Zeitlimit der Lambda-Funktion: Bei 30 Sekunden bleiben
+ * rund 28 Sekunden für Messwerte und Mailversand.
+ */
+function jobBudgetMs(config, handlerInput) {
+  if (config.jobBudgetMs > 0) return config.jobBudgetMs;
+  const context = handlerInput && handlerInput.context;
+  if (context && typeof context.getRemainingTimeInMillis === 'function') {
+    const remaining = Number(context.getRemainingTimeInMillis());
+    if (Number.isFinite(remaining) && remaining > 2500) return Math.min(remaining - 500, 120000);
+  }
+  return 6500;
+}
+
 function describeApiError(err) {
   const status = err.status;
   const setup = setupProblem(err);
@@ -468,7 +483,7 @@ function createSkill(deps = {}) {
       google: new GoogleApi({ http, accessToken: user.accessToken }),
       profile: state.profile,
       // Etwas Zeit zum Speichern übrig lassen.
-      deadline: startedAt + config.jobBudgetMs - 1500,
+      deadline: startedAt + jobBudgetMs(config, handlerInput) - 1500,
     };
     let outcome;
     try {
@@ -684,4 +699,4 @@ function createSkill(deps = {}) {
   return builder.create();
 }
 
-module.exports = { SCOPES, createSkill, endsWithQuestion, estimateLatency };
+module.exports = { SCOPES, createSkill, endsWithQuestion, estimateLatency, jobBudgetMs };

@@ -1,9 +1,9 @@
 'use strict';
 
-// Dauerhafter Speicher pro Alexa-Nutzer (Gesprächsverlauf, gemerkte Fakten, Profil).
-// Alexa-hosted Skills bringen eine DynamoDB-Tabelle mit (Partition-Key "id", wie beim
-// ASK-SDK-Adapter). Das AWS-SDK steckt bereits in der Lambda-Laufzeit: Node.js 16 hat
-// aws-sdk v2, ab Node.js 18 gibt es @aws-sdk v3. Deshalb steht es nicht in package.json.
+// Dauerhafter Speicher pro Alexa-Nutzer (Gesprächsverlauf, gemerkte Fakten, Profil) in einer
+// DynamoDB-Tabelle mit Partitionsschlüssel "id" (wie beim ASK-SDK-Adapter). Das AWS-SDK v3
+// liegt im Paket (package.json), wie AWS es für Lambda-Funktionen empfiehlt; aws-sdk v2 bleibt
+// als Rückfall für ältere Umgebungen.
 
 class MemoryStore {
   constructor() {

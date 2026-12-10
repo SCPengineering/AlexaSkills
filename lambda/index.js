@@ -1,7 +1,6 @@
 'use strict';
 
-// Einstiegspunkt der Lambda-Funktion (Alexa-hosted Skill oder eigene AWS-Lambda).
-require('./src/polyfills');
+// Einstiegspunkt der Lambda-Funktion (Handler: index.handler).
 const { createSkill } = require('./src/skill');
 
 let skill = null;

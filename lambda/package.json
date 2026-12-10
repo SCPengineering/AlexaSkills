@@ -6,16 +6,18 @@
   "main": "index.js",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=16"
+    "node": ">=20"
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "chat": "node scripts/chat.js"
+    "chat": "node scripts/chat.js",
+    "package": "node scripts/package.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@aws-sdk/client-dynamodb": "^3.1188.0",
+    "@aws-sdk/lib-dynamodb": "^3.1188.0",
     "ask-sdk-core": "^2.14.0",
-    "ask-sdk-model": "^1.86.0",
-    "undici": "^5.29.0"
+    "ask-sdk-model": "^1.86.0"
   }
 }
