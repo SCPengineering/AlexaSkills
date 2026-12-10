@@ -1,6 +1,6 @@
 'use strict';
 
-// Zeitzonen-Rechnung ohne externe Bibliotheken (Intl reicht dafür, auch unter Node.js 16).
+// Zeitzonen-Rechnung ohne externe Bibliotheken (Intl reicht dafür).
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const WEEKDAYS_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

@@ -5,8 +5,8 @@ const path = require('path');
 
 /**
  * Liest eine .env-Datei (KEY=VALUE pro Zeile) in process.env ein, ohne gesetzte Werte zu
- * überschreiben. Alexa-hosted Skills erlauben keine eigenen Umgebungsvariablen, deshalb legt
- * man dort im Code-Tab der Alexa-Konsole die Datei lambda/.env an. Sie steht in .gitignore.
+ * überschreiben. In der Lambda-Funktion kommen die Einstellungen als Umgebungsvariablen; die
+ * Datei lambda/.env dient vor allem zum lokalen Ausprobieren. Sie steht in .gitignore.
  */
 function loadDotEnv(filePath, env = process.env) {
   let content;
@@ -110,9 +110,14 @@ function buildConfig(env = process.env) {
     keepSessionOpen: str(env.KEEP_SESSION_OPEN, 'auto'),
     repromptText: str(env.REPROMPT_TEXT, 'Noch etwas?'),
 
-    // Speicher: Alexa-hosted Skills setzen diese beiden Variablen selbst.
-    dynamoTable: str(env.DYNAMODB_PERSISTENCE_TABLE_NAME, ''),
-    dynamoRegion: str(env.DYNAMODB_PERSISTENCE_REGION, str(env.AWS_REGION, 'eu-west-1')),
+    // Speicher: DynamoDB-Tabelle mit Partitionsschlüssel "id". In einer Lambda-Funktion heißt sie
+    // standardmäßig "claude-alexa" und liegt in derselben Region; lokal gibt es keinen Speicher.
+    // DYNAMODB_PERSISTENCE_* sind die Namen, die früher Alexa-hosted Skills gesetzt haben.
+    dynamoTable: str(
+      env.DYNAMODB_TABLE,
+      str(env.DYNAMODB_PERSISTENCE_TABLE_NAME, env.AWS_LAMBDA_FUNCTION_NAME ? 'claude-alexa' : ''),
+    ),
+    dynamoRegion: str(env.DYNAMODB_REGION, str(env.DYNAMODB_PERSISTENCE_REGION, str(env.AWS_REGION, 'eu-west-1'))),
 
     // Smart Home (optional): Tuya Cloud (Smart Life, Tuya Smart, viele Marken) und/oder Home Assistant.
     tuyaAccessId: str(env.TUYA_ACCESS_ID, ''),
@@ -134,9 +139,10 @@ function buildConfig(env = process.env) {
     reportEmail: str(env.REPORT_EMAIL, ''),
     helperUrl: str(env.HELPER_URL, ''),
     helperSecret: str(env.HELPER_SECRET, ''),
-    jobBudgetMs: num(env.JOB_BUDGET_MS, 6500),
+    // Zeit für einen Hintergrundauftrag. 0 = automatisch aus dem Zeitlimit der Lambda-Funktion.
+    jobBudgetMs: num(env.JOB_BUDGET_MS, 0),
 
-    // Optional: Anfragen anderer Skills ablehnen (bei eigener Lambda-Funktion sinnvoll).
+    // Empfohlen: nur Anfragen des eigenen Skills annehmen.
     skillId: str(env.ALEXA_SKILL_ID, ''),
 
     debug: bool(env.DEBUG_LOG, false),

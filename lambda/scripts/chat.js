@@ -12,7 +12,6 @@
 //
 // Befehle: /start (Skill öffnen), /briefing, /ja, /nein, /weiter, /neu, /nochmal, /stopp, /exit
 
-require('../src/polyfills');
 const crypto = require('crypto');
 const readline = require('readline');
 const { getConfig } = require('../src/config');

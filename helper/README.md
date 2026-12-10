@@ -4,7 +4,7 @@ Ein Alexa-Skill läuft nur, solange jemand mit Alexa spricht. Für Aufträge wie
 
 Ohne Helfer funktioniert die Strommessung auch: Dann stellt Claude zum Ende der Messung eine Alexa-Erinnerung, und du sagst "Alexa, frag Claude nach der Messung". Claude schickt die Datei dann im Gespräch.
 
-Ein eigenes AWS-Konto brauchst du für keinen der beiden Wege. Der Helfer speichert nur die Auftragsnummer, den Zeitpunkt und deine anonyme Alexa-Nutzerkennung, keine Messwerte und keine Mailadressen.
+Der Helfer läuft bei Google, nicht in deinem AWS-Konto, und kostet nichts. Er speichert nur die Auftragsnummer, den Zeitpunkt und deine anonyme Alexa-Nutzerkennung, keine Messwerte und keine Mailadressen.
 
 ## Einrichtung (etwa zehn Minuten)
 
@@ -38,7 +38,7 @@ Eine lange, zufällige Zeichenfolge, zum Beispiel aus einem Passwortgenerator (m
 
 ### 5. Skill verbinden
 
-In der Alexa-Konsole im Reiter *Code* in `lambda/.env` ergänzen, dann *Save* und *Deploy*:
+In der Lambda-Funktion in AWS unter *Konfiguration → Umgebungsvariablen → Bearbeiten* zwei Variablen hinzufügen (Schlüssel links, Wert rechts) und *Speichern*:
 
 ```
 HELPER_URL=https://script.google.com/macros/s/…/exec
