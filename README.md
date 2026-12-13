@@ -80,10 +80,18 @@ Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Ech
 
 ### 2. AWS-Konto
 
-1. Auf [aws.amazon.com](https://aws.amazon.com/) ein Konto anlegen. AWS verlangt eine Kreditkarte und eine Telefonnummer.
-2. Bei der Wahl des Plans den **Paid plan** (kostenpflichtiger Plan) nehmen. Der *Free plan* schließt das Konto nach sechs Monaten automatisch, und mit ihm den Skill ([AWS](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). Auch im Paid plan bleibt Lambda bei privater Nutzung im dauerhaft kostenlosen Kontingent, DynamoDB kostet wenige Cent im Jahr, und neue Konten bekommen 100 Dollar Startguthaben.
-3. Empfohlen: In der AWS-Konsole oben in der Suche *Budgets* eingeben, *Budget erstellen* und die Vorlage für ein Budget ohne Ausgaben (*Zero spend budget*) wählen. Dann schickt AWS eine Mail, sobald irgendetwas Geld kostet.
-4. Oben rechts die Region **Europa (Irland) eu-west-1** wählen. Alle folgenden AWS-Schritte spielen in dieser Region.
+Auf [aws.amazon.com](https://aws.amazon.com/) ein Konto anlegen. Seit September 2026 landen neue Kunden oft im vereinfachten **AWS (new)** ([AWS](https://aws.amazon.com/about-aws/whats-new/2026/09/New-AWS-Builder-Experience/)); du erkennst es daran, dass die Konsole oben rechts keine Regionsauswahl zeigt. Beide Arten von Konto funktionieren, nur die Schritte unterscheiden sich.
+
+**Mit AWS (new):**
+
+1. Region und *erweiterte Funktionen* nicht anfassen. AWS weist deinem Projekt anhand deiner Anschrift eine Region zu, in Europa **Europa (Stockholm) eu-north-1** ([AWS](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html)). Alexa kann Lambda-Funktionen dort aufrufen ([Amazon](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html)), und Lambda, DynamoDB, IAM und CloudShell gibt es auch in diesem Konto ([AWS](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html)).
+2. Das Konto startet im Free Tier mit 100 Dollar Guthaben und kostet nichts. Nach sechs Monaten, oder wenn das Guthaben aufgebraucht ist, verlangt AWS das Upgrade auf den Paid Plan: auf [settings.aws.com](https://settings.aws.com) unter *Billing → Upgrade* eine Zahlungsmethode hinterlegen und danach ein Ausgabenlimit (*Spend limit*) für das Projekt setzen ([AWS](https://docs.aws.amazon.com/accounts/latest/reference/upgrade-account.html)). Am Limit pausiert AWS das Projekt, und der Skill schweigt, bis du das Limit anhebst.
+
+**Mit der klassischen Anmeldung** (Kreditkarte, Telefonnummer und Wahl des Plans):
+
+1. Den **Paid plan** (kostenpflichtiger Plan) nehmen. Der *Free plan* schließt das Konto nach sechs Monaten automatisch, und mit ihm den Skill ([AWS](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). Auch im Paid plan bleibt Lambda bei privater Nutzung im dauerhaft kostenlosen Kontingent, DynamoDB kostet wenige Cent im Jahr, und neue Konten bekommen 100 Dollar Startguthaben.
+2. Empfohlen: In der AWS-Konsole oben in der Suche *Budgets* eingeben, *Budget erstellen* und die Vorlage für ein Budget ohne Ausgaben (*Zero spend budget*) wählen. Dann schickt AWS eine Mail, sobald irgendetwas Geld kostet.
+3. Oben rechts die Region **Europa (Irland) eu-west-1** wählen. Alle folgenden AWS-Schritte spielen in dieser Region.
 
 ### 3. Skill in der Alexa-Konsole anlegen
 
@@ -95,17 +103,17 @@ Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Ech
 
 ### 4. Lambda-Funktion in AWS anlegen
 
-**Schnellweg:** Statt der Schritte 4.1 bis 4.9 kannst du in der AWS-Konsole oben in der Leiste auf das Symbol *CloudShell* (`>_`) klicken, warten, bis die Eingabezeile erscheint, und diese Zeile einfügen:
+**Schnellweg:** Statt der Schritte 4.1 bis 4.9 kannst du in der AWS-Konsole oben in der Leiste auf das Symbol *CloudShell* (`>_`) klicken oder *CloudShell* in die Suche eingeben, warten, bis die Eingabezeile erscheint, und diese Zeile einfügen:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/SCPengineering/AlexaSkills/main/aws/einrichten.sh && bash einrichten.sh
 ```
 
-Das [Skript](aws/einrichten.sh) fragt nach der Skill-ID aus Schritt 3.5, dem API-Schlüssel (die Eingabe bleibt unsichtbar), deinem Vornamen und deinem Ort. Dann legt es in eu-west-1 Tabelle, Rolle, Funktion und Alexa-Auslöser an, begrenzt die Logs auf 30 Tage und stellt eine Testfrage (kostet etwa einen Cent). Am Ende zeigt es die Funktions-ARN für Schritt 5. Von Hand geht es so:
+Das [Skript](aws/einrichten.sh) fragt nach der Skill-ID aus Schritt 3.5, dem API-Schlüssel (die Eingabe bleibt unsichtbar), deinem Vornamen und deinem Ort. Dann legt es in der Region der CloudShell (bei AWS (new) der deines Projekts, sonst der oben rechts gewählten) Tabelle, Rolle, Funktion und Alexa-Auslöser an, begrenzt die Logs auf 30 Tage und stellt eine Testfrage (kostet etwa einen Cent). Am Ende zeigt es die Funktions-ARN für Schritt 5. Von Hand geht es so (die Links öffnen die Konsole in deiner Region):
 
 1. Das fertige Paket herunterladen: [claude-alexa-skill.zip](https://github.com/SCPengineering/AlexaSkills/releases/latest/download/claude-alexa-skill.zip). GitHub baut es nach jeder Änderung neu ([Workflow](.github/workflows/lambda.yml)); selbst bauen geht mit `cd lambda && npm run package`.
-2. [DynamoDB → Tabelle erstellen](https://eu-west-1.console.aws.amazon.com/dynamodbv2/home?region=eu-west-1#create-table): Tabellenname `claude-alexa`, Partitionsschlüssel `id` (Zeichenfolge), sonst die Standardeinstellungen → *Tabelle erstellen*.
-3. [Lambda → Funktion erstellen](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/create/function): *Ohne Vorgabe erstellen*, Name `claude-alexa`, Laufzeit **Node.js 24.x** → *Funktion erstellen*.
+2. [DynamoDB → Tabelle erstellen](https://console.aws.amazon.com/dynamodbv2/home#create-table): Tabellenname `claude-alexa`, Partitionsschlüssel `id` (Zeichenfolge), sonst die Standardeinstellungen → *Tabelle erstellen*.
+3. [Lambda → Funktion erstellen](https://console.aws.amazon.com/lambda/home#/create/function): *Ohne Vorgabe erstellen*, Name `claude-alexa`, Laufzeit **Node.js 24.x** → *Funktion erstellen*.
 4. Reiter *Code*: *Hochladen von → .zip-Datei*, das Paket wählen → *Speichern*. Dass die Konsole den Code danach nicht mehr im Editor zeigt, weil das Paket zu groß ist, ist normal.
 5. Reiter *Konfiguration → Allgemeine Konfiguration → Bearbeiten*: Arbeitsspeicher **512 MB**, Zeitüberschreitung **30 Sekunden** → *Speichern*. Mehr Speicher macht den Start schneller. Die 30 Sekunden braucht nur der Versand nach einer Strommessung; Alexa selbst wartet weiterhin höchstens acht Sekunden.
 6. *Konfiguration → Umgebungsvariablen → Bearbeiten*: `ANTHROPIC_API_KEY` mit dem Schlüssel aus Schritt 1 und `ALEXA_SKILL_ID` mit der Skill-ID aus Schritt 3.5 hinzufügen, nach Wunsch auch `USER_NAME` und `HOME_CITY` (zum Beispiel `Max` und `Köln`) → *Speichern*. Alle weiteren Einstellungen erklärt [`lambda/.env.example`](lambda/.env.example).
@@ -125,7 +133,7 @@ Das [Skript](aws/einrichten.sh) fragt nach der Skill-ID aus Schritt 3.5, dem API
    ```
 
 8. Zurück in der Funktion: *Auslöser hinzufügen* → Quelle **Alexa** → *Alexa Skills Kit*, die Überprüfung der Skill-ID aktiviert lassen, die Skill-ID einfügen → *Hinzufügen*.
-9. Oben in der Funktionsübersicht die **Funktions-ARN** kopieren (beginnt mit `arn:aws:lambda:eu-west-1:`).
+9. Oben in der Funktionsübersicht die **Funktions-ARN** kopieren. Sie beginnt mit `arn:aws:lambda:` und deiner Region, also `arn:aws:lambda:eu-north-1:` bei AWS (new) in Europa oder `arn:aws:lambda:eu-west-1:` in Irland.
 
 ### 5. Endpoint eintragen und testen
 
@@ -177,7 +185,7 @@ Ebenfalls in der Alexa-App beim Skill unter *Einstellungen → Berechtigungen ve
 
 ### Neue Version einspielen
 
-Nach einer Änderung am Code in der CloudShell die Zeile aus Schritt 4 noch einmal einfügen und bei allen Fragen Enter drücken; deine übrigen Umgebungsvariablen bleiben stehen. Von Hand: das Paket neu herunterladen und in der Lambda-Funktion unter *Code → Hochladen von → .zip-Datei* hochladen. Hat sich etwas in `skill-package/` geändert, also Sprachmodell oder Berechtigungen, zusätzlich Schritt 3.3 bzw. 3.4 wiederholen.
+Nach einer Änderung am Code in der CloudShell die Zeile aus Schritt 4 noch einmal einfügen (bei der klassischen Anmeldung in derselben Region wie beim ersten Mal) und bei allen Fragen Enter drücken; deine übrigen Umgebungsvariablen bleiben stehen. Von Hand: das Paket neu herunterladen und in der Lambda-Funktion unter *Code → Hochladen von → .zip-Datei* hochladen. Hat sich etwas in `skill-package/` geändert, also Sprachmodell oder Berechtigungen, zusätzlich Schritt 3.3 bzw. 3.4 wiederholen.
 
 ## Smart Home
 
@@ -281,7 +289,7 @@ Einstellungen sind Umgebungsvariablen der Lambda-Funktion (*Konfiguration → Um
 ## Kosten
 
 - **Claude:** Opus 5.5 kostet 4 Dollar pro Million Eingabe-Token und 20 Dollar pro Million Ausgabe-Token. Systemprompt und Werkzeugbeschreibungen (rund 6.000 Token) werden zwischengespeichert und kosten bei der nächsten Frage nur ein Zwanzigstel; nach fünf Minuten Pause verfällt der Zwischenspeicher. Eine Frage kostet damit etwa ein bis vier Cent, mit Websuche etwa einen Cent mehr. Bei 20 Fragen am Tag sind das grob 10 bis 25 Euro im Monat, mit `claude-sonnet-5-5` etwa die Hälfte. In der Claude Console kannst du ein Ausgabenlimit setzen.
-- **AWS:** Lambda bleibt bei privater Nutzung im dauerhaft kostenlosen Kontingent (eine Million Aufrufe und 400.000 GB-Sekunden im Monat), ebenso die Logs in CloudWatch. DynamoDB berechnet im Standardmodus (On-Demand) jeden Zugriff mit Bruchteilen eines Cents, bei privater Nutzung sind das wenige Cent im Jahr; 25 GB Speicher sind frei. Das Startguthaben eines neuen AWS-Kontos deckt das ohnehin, und das Budget aus Schritt 2.3 meldet jede Ausgabe.
+- **AWS:** Lambda bleibt bei privater Nutzung im dauerhaft kostenlosen Kontingent (eine Million Aufrufe und 400.000 GB-Sekunden im Monat), ebenso die Logs in CloudWatch. DynamoDB berechnet im Standardmodus (On-Demand) jeden Zugriff mit Bruchteilen eines Cents, bei privater Nutzung sind das wenige Cent im Jahr; 25 GB Speicher sind frei. Das Startguthaben eines neuen AWS-Kontos deckt das ohnehin. Bei AWS (new) begrenzt nach dem Upgrade das Ausgabenlimit die Kosten, bei der klassischen Anmeldung meldet das Budget aus Schritt 2 jede Ausgabe.
 - **Google-APIs und Wetter (Open-Meteo):** für den Eigengebrauch kostenlos.
 - **Smart Home:** Tuya Cloud (IoT Core als verlängerbare Testphase), Home Assistant und der Apps-Script-Helfer kosten nichts. Mit Smart Home wachsen Systemprompt und Werkzeugliste auf rund 9.000 Token; zwischengespeichert macht das pro Frage weniger als einen Cent aus.
 
@@ -304,7 +312,7 @@ Einstellungen sind Umgebungsvariablen der Lambda-Funktion (*Konfiguration → Um
 | "Der API-Schlüssel gilt für die ganze Organisation" | Einen neuen Schlüssel mit einem Workspace als *Scope* erstellen (Schritt 1) und in der Umgebungsvariable `ANTHROPIC_API_KEY` ersetzen. |
 | Alexa sagt "Bei der Antwort des Skills ist ein Problem aufgetreten" | Logs ansehen: in der Lambda-Funktion *Überwachen → CloudWatch-Logs anzeigen*, dann den neuesten Log-Stream. Steht dort `Task timed out after 3.00 seconds`, ist das Zeitlimit noch auf 3 Sekunden (Schritt 4.5). `ID verification failed` heißt, `ALEXA_SKILL_ID` passt nicht zur Skill-ID. Sonst meist eine Zeitüberschreitung bei Claude: `CLAUDE_SPEED=fast` oder `CLAUDE_MODEL=claude-sonnet-5-5` probieren. |
 | Der Skill ist nicht erreichbar, im Log steht gar nichts | Die Anfrage kommt nicht bei der Funktion an. Prüfen, ob die Funktions-ARN unter *Build → Endpoint* bei *Default Region* gespeichert ist (Schritt 5.1) und ob die Funktion den Auslöser *Alexa Skills Kit* mit genau dieser Skill-ID hat (Schritt 4.8). |
-| Claude vergisst Gemerktes oder den Gesprächsverlauf | Im Log steht dann "Zustand konnte nicht geladen werden" oder "… gespeichert werden". Prüfen, ob es die Tabelle `claude-alexa` in eu-west-1 mit dem Schlüssel `id` gibt (Schritt 4.2) und ob die Inline-Richtlinie an der Rolle der Funktion hängt (Schritt 4.7). Heißt die Tabelle anders, `DYNAMODB_TABLE` setzen. |
+| Claude vergisst Gemerktes oder den Gesprächsverlauf | Im Log steht dann "Zustand konnte nicht geladen werden" oder "… gespeichert werden". Prüfen, ob es die Tabelle `claude-alexa` in derselben Region wie die Funktion mit dem Schlüssel `id` gibt (Schritt 4.2) und ob die Inline-Richtlinie an der Rolle der Funktion hängt (Schritt 4.7). Heißt die Tabelle anders, `DYNAMODB_TABLE` setzen. |
 | Claude sagt, das Google-Konto sei nicht verknüpft | Schritt 6 prüfen und in der Alexa-App *Konto verknüpfen*. Klappt es nur sieben Tage lang, ist die Google-App noch im Status "Testing". |
 | "API nicht aktiviert" | Die genannte Google-API in der Cloud Console aktivieren (Schritt 6.2). |
 | Erinnerungen gehen nicht | In der Alexa-App beim Skill die Berechtigung für Erinnerungen erteilen. |

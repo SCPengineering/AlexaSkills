@@ -10,16 +10,27 @@
 # Das Skript fragt nach der Skill-ID und dem API-Schlüssel. Ein weiterer Lauf spielt das neueste
 # Paket ein und lässt alles andere stehen; Enter bei einer Frage behält den bisherigen Wert.
 #
-# Anpassbar über Umgebungsvariablen: REGION (Standard eu-west-1), NAME (Standard claude-alexa,
-# Name von Funktion und Tabelle), PAKET_URL (woher das Paket kommt).
+# Alles landet in der Region der CloudShell. Bei AWS (new) ist das die Region, die AWS deinem
+# Projekt zugewiesen hat (in Europa Stockholm), sonst die oben rechts gewählte (empfohlen Irland).
+#
+# Anpassbar über Umgebungsvariablen: REGION (Standard: Region der CloudShell, sonst eu-west-1),
+# NAME (Standard claude-alexa, Name von Funktion und Tabelle), PAKET_URL (woher das Paket kommt).
 
 set -euo pipefail
 
-REGION="${REGION:-eu-west-1}"
 NAME="${NAME:-claude-alexa}"
 PAKET_URL="${PAKET_URL:-https://github.com/SCPengineering/AlexaSkills/releases/latest/download/claude-alexa-skill.zip}"
 TEST_USER="amzn1.ask.account.EINRICHTUNGSTEST"
-export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
+
+# Regionen, aus denen Alexa eine Lambda-Funktion aufrufen kann (Amazon: "Allowed AWS Lambda regions").
+alexa_region() {
+  case "$1" in
+    us-east-1 | us-east-2 | us-west-1 | us-west-2 | ca-central-1 | sa-east-1 | eu-central-1 | eu-west-1 | \
+      eu-west-2 | eu-west-3 | eu-north-1 | me-south-1 | ap-east-1 | ap-south-1 | ap-northeast-1 | \
+      ap-northeast-2 | ap-southeast-1 | ap-southeast-2) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 
 schritt() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 ok() { printf '  ✓ %s\n' "$*"; }
@@ -32,6 +43,15 @@ abbruch() {
 command -v aws >/dev/null || abbruch "Die AWS CLI fehlt. Das Skript ist für die AWS CloudShell gedacht."
 command -v python3 >/dev/null || abbruch "python3 fehlt."
 command -v curl >/dev/null || abbruch "curl fehlt."
+
+# Region: ausdrücklich gesetzt, sonst die der CloudShell bzw. der AWS CLI, sonst Irland.
+REGION="${REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-}}}"
+[ -n "$REGION" ] || REGION=$(aws configure get region 2>/dev/null || true)
+REGION="${REGION:-eu-west-1}"
+alexa_region "$REGION" || abbruch "Alexa kann keine Lambda-Funktion in der Region $REGION aufrufen. \
+Wähl oben rechts in der AWS-Konsole Europa (Irland) und öffne die CloudShell dort neu (bei AWS (new) \
+vorher die erweiterten Funktionen aktivieren) oder starte mit: REGION=eu-west-1 bash einrichten.sh"
+export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
 
 # Antworten kommen vom Terminal, auch wenn das Skript selbst über eine Pipe kommt.
 { exec 3<"${EINGABE:-/dev/tty}"; } 2>/dev/null || abbruch "Kein Terminal für die Fragen gefunden. Bitte mit 'bash einrichten.sh' starten."
