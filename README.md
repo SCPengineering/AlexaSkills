@@ -95,6 +95,14 @@ Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Ech
 
 ### 4. Lambda-Funktion in AWS anlegen
 
+**Schnellweg:** Statt der Schritte 4.1 bis 4.9 kannst du in der AWS-Konsole oben in der Leiste auf das Symbol *CloudShell* (`>_`) klicken, warten, bis die Eingabezeile erscheint, und diese Zeile einfügen:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/SCPengineering/AlexaSkills/main/aws/einrichten.sh && bash einrichten.sh
+```
+
+Das [Skript](aws/einrichten.sh) fragt nach der Skill-ID aus Schritt 3.5, dem API-Schlüssel (die Eingabe bleibt unsichtbar), deinem Vornamen und deinem Ort. Dann legt es in eu-west-1 Tabelle, Rolle, Funktion und Alexa-Auslöser an, begrenzt die Logs auf 30 Tage und stellt eine Testfrage (kostet etwa einen Cent). Am Ende zeigt es die Funktions-ARN für Schritt 5. Von Hand geht es so:
+
 1. Das fertige Paket herunterladen: [claude-alexa-skill.zip](https://github.com/SCPengineering/AlexaSkills/releases/latest/download/claude-alexa-skill.zip). GitHub baut es nach jeder Änderung neu ([Workflow](.github/workflows/lambda.yml)); selbst bauen geht mit `cd lambda && npm run package`.
 2. [DynamoDB → Tabelle erstellen](https://eu-west-1.console.aws.amazon.com/dynamodbv2/home?region=eu-west-1#create-table): Tabellenname `claude-alexa`, Partitionsschlüssel `id` (Zeichenfolge), sonst die Standardeinstellungen → *Tabelle erstellen*.
 3. [Lambda → Funktion erstellen](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/create/function): *Ohne Vorgabe erstellen*, Name `claude-alexa`, Laufzeit **Node.js 24.x** → *Funktion erstellen*.
@@ -169,7 +177,7 @@ Ebenfalls in der Alexa-App beim Skill unter *Einstellungen → Berechtigungen ve
 
 ### Neue Version einspielen
 
-Nach einer Änderung am Code das Paket neu herunterladen und in der Lambda-Funktion unter *Code → Hochladen von → .zip-Datei* hochladen. Hat sich etwas in `skill-package/` geändert, also Sprachmodell oder Berechtigungen, zusätzlich Schritt 3.3 bzw. 3.4 wiederholen.
+Nach einer Änderung am Code in der CloudShell die Zeile aus Schritt 4 noch einmal einfügen und bei allen Fragen Enter drücken; deine übrigen Umgebungsvariablen bleiben stehen. Von Hand: das Paket neu herunterladen und in der Lambda-Funktion unter *Code → Hochladen von → .zip-Datei* hochladen. Hat sich etwas in `skill-package/` geändert, also Sprachmodell oder Berechtigungen, zusätzlich Schritt 3.3 bzw. 3.4 wiederholen.
 
 ## Smart Home
 
@@ -333,6 +341,7 @@ lambda/
   scripts/package.js                 Baut das Lambda-Paket dist/claude-alexa-skill.zip
 helper/
   apps-script/Code.gs                Google-Apps-Script-Helfer, weckt den Skill über Skill Messaging
+aws/einrichten.sh                    Richtet Tabelle, Rolle, Funktion und Alexa-Auslöser in der AWS CloudShell ein
 .github/workflows/lambda.yml         Tests bei jeder Änderung, baut das Paket und legt es im Release "lambda" ab
 ```
 
