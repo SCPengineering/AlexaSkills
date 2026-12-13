@@ -98,7 +98,7 @@ function setupProblem(err) {
     return 'Das Guthaben in der Claude Console ist aufgebraucht. Lade es dort unter Billing auf, dann geht es weiter.';
   }
   if (/anthropic-workspace-id/i.test(message)) {
-    return 'Der API-Schlüssel gilt für die ganze Organisation. Erstell in der Claude Console einen Schlüssel für einen Workspace und trag ihn in die Datei .env ein.';
+    return 'Der API-Schlüssel gilt für die ganze Organisation. Erstell in der Claude Console einen Schlüssel für einen Workspace und trag ihn in der Lambda-Funktion als ANTHROPIC_API_KEY ein.';
   }
   return null;
 }
@@ -122,7 +122,7 @@ function describeApiError(err) {
   const status = err.status;
   const setup = setupProblem(err);
   if (setup) return setup;
-  if (status === 401) return 'Der API-Schlüssel für Claude wird nicht angenommen. Bitte prüf ihn in der Datei .env.';
+  if (status === 401) return 'Der API-Schlüssel für Claude wird nicht angenommen. Bitte prüf ANTHROPIC_API_KEY in den Umgebungsvariablen der Lambda-Funktion.';
   if (status === 403) return 'Claude lehnt den Zugriff ab. Bitte prüf Schlüssel und Guthaben in der Claude Console.';
   if (status === 429) return 'Claude ist gerade am Limit. Versuch es bitte in einer Minute noch mal.';
   if (status === 529 || status === 503 || status >= 500) return 'Claude ist gerade überlastet. Versuch es bitte gleich noch mal.';
@@ -317,7 +317,7 @@ function createSkill(deps = {}) {
     const anthropic = getClient();
     if (!anthropic) {
       return respond(t, {
-        speech: 'Mir fehlt noch der API-Schlüssel für Claude. Trag ihn in der Datei lambda/.env als ANTHROPIC_API_KEY ein.',
+        speech: 'Mir fehlt noch der API-Schlüssel für Claude. Trag ihn in der Lambda-Funktion unter Umgebungsvariablen als ANTHROPIC_API_KEY ein.',
         endSession: true,
       });
     }

@@ -12,7 +12,7 @@ const { clamp } = require('./util');
 
 const NOT_CONFIGURED =
   'Smart Home ist noch nicht eingerichtet. Dafür kommen die Tuya-Zugangsdaten (TUYA_ACCESS_ID, TUYA_ACCESS_SECRET) ' +
-  'oder Home Assistant (HOME_ASSISTANT_URL, HOME_ASSISTANT_TOKEN) in die Datei lambda/.env; die README erklärt es.';
+  'oder Home Assistant (HOME_ASSISTANT_URL, HOME_ASSISTANT_TOKEN) als Umgebungsvariablen in die Lambda-Funktion; die README erklärt es.';
 
 const WEEK = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 const DAY_INPUT = { MO: 'mo', DI: 'di', MI: 'mi', DO: 'do', FR: 'fr', SA: 'sa', SO: 'so' };
