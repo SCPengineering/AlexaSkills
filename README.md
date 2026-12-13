@@ -2,7 +2,7 @@
 
 Ein Alexa-Skill, der Alexas Gehirn so weit wie möglich durch Claude ersetzt. Du sprichst mit deinem Echo, und Claude antwortet: frei formuliert, mit Gedächtnis, mit Zugriff auf Google Kalender, Gmail, Google Aufgaben und Kontakte, mit Alexa-Erinnerungen, Timern, Wetter und Websuche. Auf Wunsch steuert Claude auch dein Smart Home über Tuya (Smart Life) oder Home Assistant, legt Zeitpläne auf den Geräten an und schickt dir Stromverbrauchsmessungen als Datei.
 
-> Der Code ist fertig. Für den Betrieb fehlen noch drei Dinge, die nur du machen kannst: den Skill in der Alexa-Konsole anlegen, einen Anthropic-API-Schlüssel eintragen und (für Kalender und Mails) Google verbinden. Die Anleitung steht unten unter [Einrichtung](#einrichtung).
+> Der Code ist fertig. Für den Betrieb fehlen noch ein paar Dinge, die nur du machen kannst: einen Anthropic-API-Schlüssel anlegen, in deinem AWS-Konto die Lambda-Funktion einrichten, den Skill in der Alexa-Konsole anlegen und (für Kalender und Mails) Google verbinden. Die Anleitung steht unten unter [Einrichtung](#einrichtung).
 
 ## Inhalt
 
@@ -70,32 +70,61 @@ Ein Skill darf Alexas eingebauten Wecker nicht stellen. Es gibt zwei gute Wege:
 
 ## Einrichtung
 
-Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Echo), einen Anthropic-API-Schlüssel und für Kalender und Mails ein Google-Cloud-Projekt. Der Skill bleibt im Entwicklungsmodus; dann funktioniert er nur auf deinen eigenen Geräten, und du musst ihn nicht zur Zertifizierung einreichen.
+Du brauchst ein Amazon-Entwicklerkonto (dasselbe Amazon-Konto wie auf deinem Echo), ein AWS-Konto, einen Anthropic-API-Schlüssel und für Kalender und Mails ein Google-Cloud-Projekt. Seit dem 8. Dezember 2026 lassen sich keine neuen Alexa-hosted Skills mehr anlegen ([Amazon](https://developer.amazon.com/de-DE/docs/alexa/hosted-skills/alexa-hosted-skills-create.html)). Der Skill läuft deshalb als Lambda-Funktion in deinem eigenen AWS-Konto; bei privater Nutzung kostet das praktisch nichts (siehe [Kosten](#kosten)). Der Skill bleibt im Entwicklungsmodus: Er funktioniert nur auf deinen eigenen Geräten, und du musst ihn nicht zur Zertifizierung einreichen.
 
 ### 1. API-Schlüssel für Claude
 
-1. In der [Claude Console](https://platform.claude.com/) anmelden, unter *Billing* eine Zahlungsmethode hinterlegen und Guthaben kaufen. Unter *Spend limits* lässt sich ein Monatslimit setzen.
+1. In der [Claude Console](https://platform.claude.com/) anmelden, unter *Billing* eine Zahlungsmethode hinterlegen und Guthaben kaufen. Unter *Spend limits* lässt sich ein Monatslimit setzen. Mit Claude Max, Ultra oder Team gibt es stattdessen monatliches API-Guthaben: auf [claude.ai](https://claude.ai) unter *Settings → Billing* im Abschnitt *API credits* die Console-Organisation verknüpfen ([Details](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)).
 2. Auf der Seite [API keys](https://platform.claude.com/keys/api-keys) *Create key* klicken (bietet der Dialog zuerst andere Wege an: *Continue with an API key*). Als *Scope* einen Workspace wählen, zum Beispiel *Default*, nicht die ganze Organisation: Ein Schlüssel für die Organisation braucht bei jeder Anfrage eine Workspace-Angabe, die der Skill nicht mitschickt. Als Ablauf *Never*, sonst verstummt der Skill an dem Tag, an dem der Schlüssel abläuft.
 3. Den Schlüssel sofort kopieren, die Console zeigt ihn nur einmal. Er beginnt mit `sk-ant-`.
 
-### 2. Skill anlegen (Alexa-hosted, kostenlos)
+### 2. AWS-Konto
+
+1. Auf [aws.amazon.com](https://aws.amazon.com/) ein Konto anlegen. AWS verlangt eine Kreditkarte und eine Telefonnummer.
+2. Bei der Wahl des Plans den **Paid plan** (kostenpflichtiger Plan) nehmen. Der *Free plan* schließt das Konto nach sechs Monaten automatisch, und mit ihm den Skill ([AWS](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)). Auch im Paid plan bleibt Lambda bei privater Nutzung im dauerhaft kostenlosen Kontingent, DynamoDB kostet wenige Cent im Jahr, und neue Konten bekommen 100 Dollar Startguthaben.
+3. Empfohlen: In der AWS-Konsole oben in der Suche *Budgets* eingeben, *Budget erstellen* und die Vorlage für ein Budget ohne Ausgaben (*Zero spend budget*) wählen. Dann schickt AWS eine Mail, sobald irgendetwas Geld kostet.
+4. Oben rechts die Region **Europa (Irland) eu-west-1** wählen. Alle folgenden AWS-Schritte spielen in dieser Region.
+
+### 3. Skill in der Alexa-Konsole anlegen
 
 1. [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask) öffnen → *Create Skill*.
-2. Name `Claude`, Sprache *German (DE)*.
-3. Typ *Other* → *Custom*, Hosting *Alexa-hosted (Node.js)*, Region *EU (Ireland)*.
-4. Bei der Vorlage *Import skill* wählen und diese Git-Adresse eintragen: `https://github.com/SCPengineering/AlexaSkills.git`
-5. Warten, bis der Skill gebaut ist. Das Sprachmodell (Aufrufname "claude") und die Berechtigungen kommen aus dem Ordner `skill-package/`, der Code aus `lambda/`.
+2. Name `Claude`, Sprache *German (DE)*, Typ *Other* → *Custom*, Hosting **Provision your own**, Vorlage *Start from scratch* → *Create skill*.
+3. *Build → Interaction Model → JSON Editor*: die Datei [`skill-package/interactionModels/custom/de-DE.json`](skill-package/interactionModels/custom/de-DE.json) in das Feld ziehen oder ihren Inhalt einfügen, *Save*, dann *Build skill*. Danach steht unter *Invocations* der Aufrufname "claude".
+4. *Build → Tools → Permissions*: **Reminders**, **Timers**, **Customer Name** (Full Name und Given Name), **Customer Email Address**, **Device Address** (Full Address) und **Location Services** einschalten. Das sind die Berechtigungen aus [`skill-package/skill.json`](skill-package/skill.json).
+5. *Build → Endpoint*: **AWS Lambda ARN** wählen und *Your Skill ID* kopieren (beginnt mit `amzn1.ask.skill.`). Die Seite offen lassen, die Adresse der Funktion kommt in Schritt 5.
 
-### 3. Schlüssel eintragen
+### 4. Lambda-Funktion in AWS anlegen
 
-1. In der Konsole den Reiter *Code* öffnen.
-2. Im Ordner `lambda` eine neue Datei `.env` anlegen (Rechtsklick → *Create File*, Name `lambda/.env`).
-3. Hineinschreiben: `ANTHROPIC_API_KEY=sk-ant-…` und weitere Einstellungen aus [`lambda/.env.example`](lambda/.env.example), zum Beispiel `USER_NAME=Max` und `HOME_CITY=Köln`.
-4. *Save*, dann *Deploy*.
+1. Das fertige Paket herunterladen: [claude-alexa-skill.zip](https://github.com/SCPengineering/AlexaSkills/releases/latest/download/claude-alexa-skill.zip). GitHub baut es nach jeder Änderung neu ([Workflow](.github/workflows/lambda.yml)); selbst bauen geht mit `cd lambda && npm run package`.
+2. [DynamoDB → Tabelle erstellen](https://eu-west-1.console.aws.amazon.com/dynamodbv2/home?region=eu-west-1#create-table): Tabellenname `claude-alexa`, Partitionsschlüssel `id` (Zeichenfolge), sonst die Standardeinstellungen → *Tabelle erstellen*.
+3. [Lambda → Funktion erstellen](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/create/function): *Ohne Vorgabe erstellen*, Name `claude-alexa`, Laufzeit **Node.js 24.x** → *Funktion erstellen*.
+4. Reiter *Code*: *Hochladen von → .zip-Datei*, das Paket wählen → *Speichern*. Dass die Konsole den Code danach nicht mehr im Editor zeigt, weil das Paket zu groß ist, ist normal.
+5. Reiter *Konfiguration → Allgemeine Konfiguration → Bearbeiten*: Arbeitsspeicher **512 MB**, Zeitüberschreitung **30 Sekunden** → *Speichern*. Mehr Speicher macht den Start schneller. Die 30 Sekunden braucht nur der Versand nach einer Strommessung; Alexa selbst wartet weiterhin höchstens acht Sekunden.
+6. *Konfiguration → Umgebungsvariablen → Bearbeiten*: `ANTHROPIC_API_KEY` mit dem Schlüssel aus Schritt 1 und `ALEXA_SKILL_ID` mit der Skill-ID aus Schritt 3.5 hinzufügen, nach Wunsch auch `USER_NAME` und `HOME_CITY` (zum Beispiel `Max` und `Köln`) → *Speichern*. Alle weiteren Einstellungen erklärt [`lambda/.env.example`](lambda/.env.example).
+7. *Konfiguration → Berechtigungen*: auf den Rollennamen klicken. In IAM *Berechtigungen hinzufügen → Inline-Richtlinie erstellen*, auf *JSON* umschalten, den Inhalt durch Folgendes ersetzen, *Weiter*, Name `claude-alexa-dynamodb` → *Richtlinie erstellen*:
 
-Die Datei liegt nur in deinem Alexa-hosted-Projekt, nicht auf GitHub. Sie steht in `.gitignore`, damit sie auch versehentlich nie im öffentlichen Repo landet.
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": "arn:aws:dynamodb:*:*:table/claude-alexa"
+       }
+     ]
+   }
+   ```
 
-### 4. Google verbinden (Kalender, Gmail, Aufgaben, Kontakte)
+8. Zurück in der Funktion: *Auslöser hinzufügen* → Quelle **Alexa** → *Alexa Skills Kit*, die Überprüfung der Skill-ID aktiviert lassen, die Skill-ID einfügen → *Hinzufügen*.
+9. Oben in der Funktionsübersicht die **Funktions-ARN** kopieren (beginnt mit `arn:aws:lambda:eu-west-1:`).
+
+### 5. Endpoint eintragen und testen
+
+1. In der Alexa-Konsole unter *Build → Endpoint* die ARN bei *Default Region* einfügen → *Save*.
+2. Reiter *Test*: oben *Development* einstellen, `öffne claude` tippen, dann `wie spät ist es`. Antwortet Claude, läuft der Skill.
+
+### 6. Google verbinden (Kalender, Gmail, Aufgaben, Kontakte)
 
 **In der [Google Cloud Console](https://console.cloud.google.com/):**
 
@@ -129,26 +158,18 @@ Die Datei liegt nur in deinem Alexa-hosted-Projekt, nicht auf GitHub. Sie steht 
 
 7. *Mehr → Skills und Spiele → Deine Skills → Entwickler → Claude* öffnen, *Konto verknüpfen* tippen, mit Google anmelden und alle Häkchen setzen.
 
-### 5. Berechtigungen freigeben
+### 7. Berechtigungen freigeben
 
 Ebenfalls in der Alexa-App beim Skill unter *Einstellungen → Berechtigungen verwalten*: Erinnerungen, Timer, Vorname und Geräteadresse erlauben. Erinnerungen und Timer fragt Alexa sonst beim ersten Mal per Stimme ab. Die Adresse braucht Claude nur fürs Wetter, wenn `HOME_CITY` nicht gesetzt ist; genutzt wird nur Ort und Postleitzahl. Das Manifest fragt außerdem vollen Namen, E-Mail-Adresse und Standort an, damit spätere Funktionen ohne neue Freigabe auskommen; der Code liest diese drei derzeit nicht.
 
-### 6. Ausprobieren
+### 8. Ausprobieren
 
-- In der Developer Console unter *Test* auf *Development* stellen und "öffne claude" tippen oder sprechen.
 - Auf dem Echo: "Alexa, öffne Claude." Skills im Entwicklungsmodus laufen automatisch auf allen Geräten deines Amazon-Kontos.
 - Ohne Echo im Terminal: siehe [Technik → Lokal testen](#lokal-testen).
 
-### Alternative: eigene AWS-Lambda-Funktion
+### Neue Version einspielen
 
-Statt Alexa-hosted geht auch eine eigene Lambda-Funktion, etwa für eine neuere Node.js-Version, mehr Arbeitsspeicher (schnellerer Kaltstart) oder echte Umgebungsvariablen statt `.env`:
-
-1. Lambda-Funktion mit Node.js 22, 512 MB Speicher und 10 Sekunden Timeout anlegen, den Inhalt von `lambda/` samt `node_modules` als Zip hochladen (`cd lambda && npm ci --omit=dev && zip -r ../skill.zip .`), Handler `index.handler`.
-2. Umgebungsvariablen wie in `.env.example` setzen, dazu `ALEXA_SKILL_ID`.
-3. Für das Gedächtnis eine DynamoDB-Tabelle mit Partitionsschlüssel `id` (String) anlegen, `DYNAMODB_PERSISTENCE_TABLE_NAME` und `DYNAMODB_PERSISTENCE_REGION` setzen und der Funktion `dynamodb:GetItem` und `dynamodb:PutItem` darauf erlauben.
-4. Trigger *Alexa Skills Kit* mit der Skill-ID hinzufügen und die ARN der Funktion in der Developer Console unter *Build → Endpoint* eintragen.
-
-Mit eigener Funktion darf ein Hintergrundauftrag (Versand nach einer Strommessung) länger laufen: Timeout etwa auf 30 Sekunden stellen und `JOB_BUDGET_MS=25000` setzen. Dann gehen auch Messungen über mehrere Tage mit sehr vielen Meldungen durch.
+Nach einer Änderung am Code das Paket neu herunterladen und in der Lambda-Funktion unter *Code → Hochladen von → .zip-Datei* hochladen. Hat sich etwas in `skill-package/` geändert, also Sprachmodell oder Berechtigungen, zusätzlich Schritt 3.3 bzw. 3.4 wiederholen.
 
 ## Smart Home
 
@@ -162,7 +183,7 @@ Claude schaltet Licht, Steckdosen, Schalter, Rollläden, Heizkörperthermostate 
 2. *Cloud → Development → Create Cloud Project*: Name zum Beispiel "Claude", *Industry* Smart Home, *Development Method* **Smart Home**, *Data Center* **Central Europe Data Center**. Das Rechenzentrum muss zu dem Land passen, mit dem du in der Smart-Life-App angemeldet bist; für Deutschland ist das Mitteleuropa.
 3. Im folgenden Assistenten die vorgeschlagenen API-Dienste übernehmen (*Authorize*). Gebraucht werden **IoT Core**, **Authorization Token Management** und **Smart Home Basic Service**, für Szenen außerdem **Smart Home Scene Linkage**. Fehlt später einer, lässt er sich im Projekt unter *Service API* nachtragen.
 4. Im Projekt *Devices → Link App Account → Add App Account*. In der Smart-Life-App unter *Ich* oben rechts das Scan-Symbol antippen, den QR-Code scannen und bestätigen. Danach stehen deine Geräte unter *All Devices*.
-5. Auf der Übersichtsseite des Projekts (*Overview*) stehen **Access ID** und **Access Secret** (manchmal *Client ID* und *Client Secret* genannt). Beides in `lambda/.env` eintragen, dann *Save* und *Deploy*:
+5. Auf der Übersichtsseite des Projekts (*Overview*) stehen **Access ID** und **Access Secret** (manchmal *Client ID* und *Client Secret* genannt). Beides in der Lambda-Funktion unter *Konfiguration → Umgebungsvariablen → Bearbeiten* als neue Variablen eintragen (Schlüssel links, Wert rechts) und *Speichern*:
    ```
    TUYA_ACCESS_ID=…
    TUYA_ACCESS_SECRET=…
@@ -190,9 +211,9 @@ Vor dem Umzug von WiFi-Geräten: Zeitpläne aus der LEDVANCE-App notieren, sie g
 
 Wer Home Assistant nutzt, kann es zusätzlich zu Tuya oder stattdessen anbinden. Claude sieht dann alle Geräte dort, egal von welchem Hersteller, legt Zeitpläne als Automationen an (Name beginnt mit "Claude:") und nutzt Leistungssensoren für die Strommessung.
 
-1. Home Assistant muss aus dem Internet per HTTPS erreichbar sein, weil der Skill bei Amazon läuft, zum Beispiel über Home Assistant Cloud (Nabu Casa) oder eine eigene Domain.
+1. Home Assistant muss aus dem Internet per HTTPS erreichbar sein, weil der Skill in der AWS-Cloud läuft, zum Beispiel über Home Assistant Cloud (Nabu Casa) oder eine eigene Domain.
 2. Im Profil (unten links) unter *Sicherheit* ein **langlebiges Zugangstoken** erstellen. Der Benutzer braucht Administratorrechte, weil Claude Automationen anlegt.
-3. In `lambda/.env`: `HOME_ASSISTANT_URL=https://…` und `HOME_ASSISTANT_TOKEN=…`. Mit `HOME_ASSISTANT_EXCLUDE` blendest du Entitäten aus.
+3. In der Lambda-Funktion unter *Konfiguration → Umgebungsvariablen* `HOME_ASSISTANT_URL` (`https://…`) und `HOME_ASSISTANT_TOKEN` eintragen. Mit `HOME_ASSISTANT_EXCLUDE` blendest du Entitäten aus.
 
 **Alexa selbst bedienen:** Mit der Home-Assistant-Integration **Alexa Devices** (*Einstellungen → Geräte & Dienste → Integration hinzufügen*, mit dem Amazon-Konto anmelden) lässt Claude einen Echo Sprachbefehle ausführen, als hättest du sie gesagt. Damit gehen auch Dinge, die ein Skill sonst nicht darf: echte Wecker, Musik und Radio, Lautstärke, Ankündigungen, Alexas Einkaufsliste sowie Geräte und Routinen, die nur in Alexa stecken. `ALEXA_GERAET` legt fest, welcher Echo das ausführt. Einkäufe, Anrufe und Drop In löst Claude nur aus, wenn du es ausdrücklich sagst.
 
@@ -223,15 +244,16 @@ Mit Steckdosen, die den Verbrauch messen (in Smart Life zeigen sie Watt und kWh)
 - **Mit Helfer (empfohlen):** ein kostenloses Google Apps Script, das den Skill zum Ende über Alexas Skill Messaging weckt. Die Mail kommt dann ein paar Minuten nach dem Ende von selbst. Einrichtung in etwa zehn Minuten: [helper/README.md](helper/README.md).
 - **Ohne Helfer:** Alexa erinnert dich zum Ende, und du sagst "Alexa, frag Claude nach der Messung". Claude schickt die Datei dann sofort.
 
-Beides läuft mit dem kostenlosen Alexa-hosted Skill, ein eigenes AWS-Konto ist nicht nötig. Messungen reichen bis zu sieben Tage zurück oder voraus. Weil Alexa dem Skill pro Aufruf nur wenige Sekunden lässt, kann ein sehr langer Zeitraum mit sehr vielen Meldungen zu viel werden; dann sagt Claude das und du nimmst einen kürzeren. Drei Stunden minütlich sind kein Problem. Mit Home Assistant geht dasselbe mit jedem Leistungssensor; die Werte kommen dann aus dem Verlauf von Home Assistant.
+Messungen reichen bis zu sieben Tage zurück oder voraus. Im Gespräch bleiben dem Skill nur wenige Sekunden zum Laden der Messwerte; ist ein langer Zeitraum mit sehr vielen Meldungen dafür zu viel, sagt Claude das, und du nimmst einen kürzeren. Beim Versand über den Helfer hat er bis zum Zeitlimit der Lambda-Funktion Zeit (30 Sekunden, Schritt 4.5), das reicht meist auch für mehrere Tage. Drei Stunden minütlich sind in beiden Fällen kein Problem. Mit Home Assistant geht dasselbe mit jedem Leistungssensor; die Werte kommen dann aus dem Verlauf von Home Assistant.
 
 ## Einstellungen
 
-Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.example). Die wichtigsten:
+Einstellungen sind Umgebungsvariablen der Lambda-Funktion (*Konfiguration → Umgebungsvariablen*); nach dem Speichern gelten sie ab der nächsten Anfrage. Alle stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.example). Die Datei selbst brauchst du nur zum lokalen Testen. Die wichtigsten:
 
 | Variable | Standard | Wofür |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | – | Pflicht |
+| `ALEXA_SKILL_ID` | – | Empfohlen: Die Funktion beantwortet dann nur Anfragen deines Skills |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | `claude-sonnet-5-5` ist halb so teuer und etwas schneller |
 | `CLAUDE_EFFORT` | `low` | `medium` denkt gründlicher, braucht aber länger; bei Alexas 8 Sekunden ist `low` meist besser |
 | `CLAUDE_SPEED` | `standard` | `fast` antwortet schneller und kostet das Doppelte |
@@ -246,33 +268,37 @@ Alle Einstellungen stehen mit Erklärung in [`lambda/.env.example`](lambda/.env.
 | `STROMPREIS` | – | Euro je kWh für die Kostenangabe, zum Beispiel `0,32` |
 | `REPORT_EMAIL` | Adresse des Google-Kontos | Empfänger der Strom-Dateien |
 | `HELPER_URL`, `HELPER_SECRET` | – | Helfer für den automatischen Versand nach einer Messung |
+| `DYNAMODB_TABLE` | `claude-alexa` | DynamoDB-Tabelle für Verlauf und Gemerktes |
 
 ## Kosten
 
 - **Claude:** Opus 5.5 kostet 4 Dollar pro Million Eingabe-Token und 20 Dollar pro Million Ausgabe-Token. Systemprompt und Werkzeugbeschreibungen (rund 6.000 Token) werden zwischengespeichert und kosten bei der nächsten Frage nur ein Zwanzigstel; nach fünf Minuten Pause verfällt der Zwischenspeicher. Eine Frage kostet damit etwa ein bis vier Cent, mit Websuche etwa einen Cent mehr. Bei 20 Fragen am Tag sind das grob 10 bis 25 Euro im Monat, mit `claude-sonnet-5-5` etwa die Hälfte. In der Claude Console kannst du ein Ausgabenlimit setzen.
-- **Alexa-hosted, Google-APIs und Wetter (Open-Meteo):** für den Eigengebrauch kostenlos.
+- **AWS:** Lambda bleibt bei privater Nutzung im dauerhaft kostenlosen Kontingent (eine Million Aufrufe und 400.000 GB-Sekunden im Monat), ebenso die Logs in CloudWatch. DynamoDB berechnet im Standardmodus (On-Demand) jeden Zugriff mit Bruchteilen eines Cents, bei privater Nutzung sind das wenige Cent im Jahr; 25 GB Speicher sind frei. Das Startguthaben eines neuen AWS-Kontos deckt das ohnehin, und das Budget aus Schritt 2.3 meldet jede Ausgabe.
+- **Google-APIs und Wetter (Open-Meteo):** für den Eigengebrauch kostenlos.
 - **Smart Home:** Tuya Cloud (IoT Core als verlängerbare Testphase), Home Assistant und der Apps-Script-Helfer kosten nichts. Mit Smart Home wachsen Systemprompt und Werkzeugliste auf rund 9.000 Token; zwischengespeichert macht das pro Frage weniger als einen Cent aus.
 
 ## Datenschutz und Sicherheit
 
 - **Wohin was geht:** Deine Sprache erkennt Amazon. Der erkannte Text geht an die Anthropic-API. Kalender, Mails, Aufgaben und Kontakte holt der Skill direkt bei Google und gibt Claude nur, was für die Antwort nötig ist. Fürs Wetter geht nur der Ort an Open-Meteo.
-- **Was gespeichert wird:** Der Gesprächsverlauf liegt 30 Minuten in der DynamoDB-Tabelle deines Skills, gemerkte Fakten bleiben, bis du sie löschen lässt ("Vergiss alles, was du dir gemerkt hast"). "Neues Gespräch" löscht den Verlauf sofort.
-- **Schlüssel:** Der API-Schlüssel steht nur in `lambda/.env` bzw. in Umgebungsvariablen, nie im Repo. Das Repo ist öffentlich.
+- **Was gespeichert wird:** Der Gesprächsverlauf liegt 30 Minuten in der DynamoDB-Tabelle `claude-alexa` in deinem AWS-Konto, gemerkte Fakten bleiben, bis du sie löschen lässt ("Vergiss alles, was du dir gemerkt hast"). "Neues Gespräch" löscht den Verlauf sofort.
+- **Schlüssel:** API-Schlüssel und Zugangsdaten stehen nur in den Umgebungsvariablen deiner Lambda-Funktion (beim lokalen Testen in `lambda/.env`), nie im Repo. Das Repo ist öffentlich. Mit `ALEXA_SKILL_ID` nimmt die Funktion nur Anfragen deines eigenen Skills an.
 - **Schutz vor untergeschobenen Anweisungen:** Inhalte aus Mails, Terminen und Webseiten behandelt Claude als Daten, nicht als Befehle. Zusätzlich verhindert der Code, dass eine Mail im selben Zug entworfen und gesendet wird: Senden geht erst, nachdem du den Entwurf gehört und in einer neuen Äußerung zugestimmt hast.
-- **Smart Home:** Gerätenamen, Räume und Zustände gehen an Claude, wenn du danach fragst oder etwas schaltest. Schalten, Zeitpläne und Alexa-Befehle löst Claude nur auf deinen Wunsch aus, nie wegen eines Inhalts aus Mails oder Webseiten. Die Zugangsdaten für Tuya und Home Assistant stehen nur in `lambda/.env`.
+- **Smart Home:** Gerätenamen, Räume und Zustände gehen an Claude, wenn du danach fragst oder etwas schaltest. Schalten, Zeitpläne und Alexa-Befehle löst Claude nur auf deinen Wunsch aus, nie wegen eines Inhalts aus Mails oder Webseiten. Die Zugangsdaten für Tuya und Home Assistant stehen nur in den Umgebungsvariablen der Lambda-Funktion.
 - **Strommessung:** Die CSV-Datei geht über dein Gmail an dich selbst (oder an `REPORT_EMAIL`). Der Helfer bei Google speichert nur Auftragsnummer, Zeitpunkt und deine anonyme Alexa-Nutzerkennung.
-- **Logs:** Standardmäßig landen keine Gesprächsinhalte in den Logs. Mit `DEBUG_LOG=true` schon, also nur zur Fehlersuche einschalten.
+- **Logs:** Die Logs liegen in CloudWatch in deinem AWS-Konto. Standardmäßig landen keine Gesprächsinhalte darin, mit `DEBUG_LOG=true` schon, also nur zur Fehlersuche einschalten. AWS hebt Logs ohne Ablaufdatum auf; in CloudWatch unter *Protokollgruppen → /aws/lambda/claude-alexa → Aktionen → Aufbewahrungseinstellung bearbeiten* lässt sich das zum Beispiel auf einen Monat begrenzen.
 
 ## Fehlersuche
 
 | Problem | Lösung |
 | --- | --- |
-| "Mir fehlt noch der API-Schlüssel für Claude" | `lambda/.env` mit `ANTHROPIC_API_KEY` anlegen, speichern, *Deploy*. |
+| "Mir fehlt noch der API-Schlüssel für Claude" | In der Lambda-Funktion unter *Konfiguration → Umgebungsvariablen* `ANTHROPIC_API_KEY` eintragen und speichern (Schritt 4.6). |
 | "Das Guthaben in der Claude Console ist aufgebraucht" | In der Claude Console unter *Billing* Guthaben kaufen oder *Auto-reload* einschalten. |
-| "Der API-Schlüssel gilt für die ganze Organisation" | Einen neuen Schlüssel mit einem Workspace als *Scope* erstellen (Schritt 1) und in `lambda/.env` ersetzen. |
-| Alexa sagt "Bei der Antwort des Skills ist ein Problem aufgetreten" | Logs ansehen: im Reiter *Code* über *CloudWatch Logs*. Meist eine Zeitüberschreitung: `CLAUDE_SPEED=fast` oder `CLAUDE_MODEL=claude-sonnet-5-5` probieren. |
-| Claude sagt, das Google-Konto sei nicht verknüpft | Schritt 4 prüfen und in der Alexa-App *Konto verknüpfen*. Klappt es nur sieben Tage lang, ist die Google-App noch im Status "Testing". |
-| "API nicht aktiviert" | Die genannte Google-API in der Cloud Console aktivieren (Schritt 4.2). |
+| "Der API-Schlüssel gilt für die ganze Organisation" | Einen neuen Schlüssel mit einem Workspace als *Scope* erstellen (Schritt 1) und in der Umgebungsvariable `ANTHROPIC_API_KEY` ersetzen. |
+| Alexa sagt "Bei der Antwort des Skills ist ein Problem aufgetreten" | Logs ansehen: in der Lambda-Funktion *Überwachen → CloudWatch-Logs anzeigen*, dann den neuesten Log-Stream. Steht dort `Task timed out after 3.00 seconds`, ist das Zeitlimit noch auf 3 Sekunden (Schritt 4.5). `ID verification failed` heißt, `ALEXA_SKILL_ID` passt nicht zur Skill-ID. Sonst meist eine Zeitüberschreitung bei Claude: `CLAUDE_SPEED=fast` oder `CLAUDE_MODEL=claude-sonnet-5-5` probieren. |
+| Der Skill ist nicht erreichbar, im Log steht gar nichts | Die Anfrage kommt nicht bei der Funktion an. Prüfen, ob die Funktions-ARN unter *Build → Endpoint* bei *Default Region* gespeichert ist (Schritt 5.1) und ob die Funktion den Auslöser *Alexa Skills Kit* mit genau dieser Skill-ID hat (Schritt 4.8). |
+| Claude vergisst Gemerktes oder den Gesprächsverlauf | Im Log steht dann "Zustand konnte nicht geladen werden" oder "… gespeichert werden". Prüfen, ob es die Tabelle `claude-alexa` in eu-west-1 mit dem Schlüssel `id` gibt (Schritt 4.2) und ob die Inline-Richtlinie an der Rolle der Funktion hängt (Schritt 4.7). Heißt die Tabelle anders, `DYNAMODB_TABLE` setzen. |
+| Claude sagt, das Google-Konto sei nicht verknüpft | Schritt 6 prüfen und in der Alexa-App *Konto verknüpfen*. Klappt es nur sieben Tage lang, ist die Google-App noch im Status "Testing". |
+| "API nicht aktiviert" | Die genannte Google-API in der Cloud Console aktivieren (Schritt 6.2). |
 | Erinnerungen gehen nicht | In der Alexa-App beim Skill die Berechtigung für Erinnerungen erteilen. |
 | Alexa versteht nur Teile der Frage | Etwas langsamer sprechen. Der Skill bekommt den Text über einen Auffang-Slot (`AMAZON.Person`); lässt der sich in deinem Sprachmodell nicht bauen, im Reiter *Build* einen eigenen Slot-Typ mit ein paar Beispielsätzen als Werten anlegen und dem Slot `anfrage` zuweisen. |
 | Claude findet keine Smart-Home-Geräte | Im Tuya-Projekt unter *Devices* prüfen, ob das App-Konto verknüpft ist und die Geräte dort erscheinen. Wenn nicht: Das Rechenzentrum passt nicht zum Land der App, oder das verknüpfte Konto ist nicht Eigentümer des Haushalts. `TUYA_REGION` muss zum Rechenzentrum passen. |
@@ -302,10 +328,12 @@ lambda/
   src/smarthome/                     Tuya Cloud (signierte OpenAPI), Home Assistant, Gerätenamen, Befehle, Strom-Auswertung
   src/jobs.js                        Aufträge mit Wartezeit (Strommessung) und Versand per Skill Messaging
   src/alexa-api.js, google-api.js, weather-api.js   REST-Zugriffe
-  test/                              Tests (node:test), laufen auf Node.js 16 und 22
+  test/                              Tests (node:test), laufen auf Node.js 22 und 24
   scripts/chat.js                    Den Skill im Terminal ausprobieren
+  scripts/package.js                 Baut das Lambda-Paket dist/claude-alexa-skill.zip
 helper/
   apps-script/Code.gs                Google-Apps-Script-Helfer, weckt den Skill über Skill Messaging
+.github/workflows/lambda.yml         Tests bei jeder Änderung, baut das Paket und legt es im Release "lambda" ab
 ```
 
 ### Ablauf einer Anfrage
@@ -327,7 +355,7 @@ helper/
 - **Websuche in der Grundversion** (`web_search_20250305`), weil sie schneller antwortet als die Variante mit dynamischem Filtern.
 - **Smart Home direkt beim Hersteller:** Skills dürfen Alexas Smart Home weder schalten noch Routinen anlegen. Der Skill signiert deshalb selbst Anfragen an die Tuya OpenAPI (HMAC-SHA256) und nutzt die REST-API von Home Assistant. Zeitpläne liegen als Timer bzw. Automationen im Smart Home und hängen nicht am Skill.
 - **Strom aus den Geräteprotokollen statt Abfragen im Minutentakt:** Ein Skill kann nicht im Hintergrund laufen. Die Leistungsmeldungen speichert Tuya ohnehin; der Skill liest sie nach dem Ende und rechnet sie auf Minutenwerte um. Für den pünktlichen Versand weckt der Apps-Script-Helfer den Skill über die Skill Messaging API.
-- **Node.js 16 und neuer:** Alexa-hosted Skills nutzen eine ältere Node.js-Version ohne eingebautes `fetch`; `src/polyfills.js` rüstet es nach.
+- **Eigene Lambda-Funktion statt Alexa-hosted:** Amazon nimmt seit dem 8. Dezember 2026 keine neuen Alexa-hosted Skills mehr an. Die Funktion läuft im eigenen AWS-Konto auf Node.js 24, Verlauf und Gemerktes liegen in einer eigenen DynamoDB-Tabelle. Das AWS SDK v3 liegt im Paket, weil AWS empfiehlt, sich nicht auf die Version in der Laufzeit zu verlassen. Das Zeitbudget für Aufträge des Helfers richtet sich nach der verbleibenden Laufzeit der Funktion.
 
 ### Lokal testen
 
@@ -336,6 +364,7 @@ cd lambda
 npm install
 npm test          # alle Tests, ohne Netz und ohne API-Schlüssel
 npm run chat      # Gespräch im Terminal, braucht ANTHROPIC_API_KEY
+npm run package   # Lambda-Paket bauen: dist/claude-alexa-skill.zip
 ```
 
-`npm run chat` schickt jede Eingabe wie eine gesprochene Anfrage an den Skill. Mit der Umgebungsvariable `GOOGLE_ACCESS_TOKEN` (ein OAuth-Zugriffstoken mit den Scopes aus Schritt 4) funktionieren auch Kalender und Mails. Erinnerungen und Timer gehen nur auf einem echten Echo.
+`npm run chat` schickt jede Eingabe wie eine gesprochene Anfrage an den Skill. Mit der Umgebungsvariable `GOOGLE_ACCESS_TOKEN` (ein OAuth-Zugriffstoken mit den Scopes aus Schritt 6) funktionieren auch Kalender und Mails. Erinnerungen und Timer gehen nur auf einem echten Echo.

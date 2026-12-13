@@ -1,6 +1,5 @@
 'use strict';
 
-require('../src/polyfills');
 const { APIUserAbortError } = require('@anthropic-ai/sdk');
 const { buildConfig } = require('../src/config');
 

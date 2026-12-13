@@ -14,3 +14,6 @@ coverage/
 # Systemdateien
 .DS_Store
 Thumbs.db
+
+# Gebautes Lambda-Paket (npm run package)
+lambda/dist/

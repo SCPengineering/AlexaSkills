@@ -1,0 +1,60 @@
+# Testet jede Änderung und baut nach jedem Merge in main das fertige Paket für die
+# Lambda-Funktion. Das Paket hängt am Release "lambda":
+# https://github.com/<owner>/<repo>/releases/latest/download/claude-alexa-skill.zip
+name: Lambda-Paket
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: lambda
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: lambda/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Paket bauen
+        working-directory: lambda
+        run: npm run package
+      - name: Release "lambda" aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f lambda
+          git push -f origin refs/tags/lambda
+          notes="Fertiges Paket für die Lambda-Funktion (Node.js 24), gebaut aus ${GITHUB_SHA::7}. Einspielen: README, Abschnitt Einrichtung."
+          if gh release view lambda >/dev/null 2>&1; then
+            gh release edit lambda --title "Lambda-Paket" --notes "$notes" --latest
+          else
+            gh release create lambda --title "Lambda-Paket" --notes "$notes" --latest
+          fi
+          gh release upload lambda lambda/dist/claude-alexa-skill.zip --clobber
