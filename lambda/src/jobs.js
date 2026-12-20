@@ -89,7 +89,7 @@ async function reportRecipient({ config, profile, google }) {
   if (config.reportEmail) return config.reportEmail;
   if (profile.email) return profile.email;
   const info = await google.getProfile();
-  if (!info || !info.emailAddress) throw new ServiceError('Ich kenne die eigene Mailadresse nicht (REPORT_EMAIL in .env setzen)');
+  if (!info || !info.emailAddress) throw new ServiceError('Ich kenne die eigene Mailadresse nicht (REPORT_EMAIL als Umgebungsvariable setzen)');
   profile.email = info.emailAddress;
   return profile.email;
 }

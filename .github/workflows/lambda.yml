@@ -31,6 +31,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  skript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Einrichtungsskript prüfen
+        run: |
+          bash -n aws/einrichten.sh
+          shellcheck -x aws/einrichten.sh
+
   release:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
